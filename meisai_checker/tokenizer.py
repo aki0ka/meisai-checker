@@ -1018,7 +1018,21 @@ def _noun_after_zenshou(tokens, zenshou_idx):
     span = _noun_span(tokens, zenshou_idx + 1)
     noun = _span_to_str(span)
     if span:
-        return noun, span[0]['start'], span[-1]['end']
+        end = span[-1]['end']
+        # 位置語を含めて辞書上1語の名詞か（室内・車内・国内・機内 等）。
+        # 「前記」が左文脈にあると MeCab は「車内」を 車＋内 と切り、位置語の
+        # 「内」が名詞句から外れて核が「車」だけになる（先行詞「車内」と不一致）。
+        # 文脈を外して「N＋位置語」を単独で再トークナイズし、1語の名詞になるなら
+        # 位置語は複合語の一部であって位置修飾ではないので、含めた形を核とする。
+        # 「車両内」「容器内」のように単独でも 名詞＋接尾辞 に割れるものは対象外
+        # （従来どおり位置語を剥がして基底名詞で照合する）。
+        _nxt = next((t for t in tokens if t['start'] == end), None)
+        if _nxt is not None and _nxt['surf'] in _LOC_SUFFIXES_BOUNDARY:
+            _alone = _tokenize(noun + _nxt['surf'] + 'に')
+            if (len(_alone) >= 2 and _alone[0]['surf'] == noun + _nxt['surf']
+                    and _alone[0]['pos'] == '名詞'):
+                return noun + _nxt['surf'], span[0]['start'], _nxt['end']
+        return noun, span[0]['start'], end
     return noun, fallback_end, fallback_end
 
 # 「群」として導入する量化子（早いものがち戦略で「複数のN」相当として扱う）
@@ -1163,12 +1177,15 @@ def _found_in_scope_ex(noun, scope_tokens, plural_map=None, allow_modifier_bridg
     if noun in defined:
         occs = defined[noun]
         return True, None, bool(occs) and all(o.verb_origin for o in occs), None
-    if noun and noun[-1] in _LOC_SUFFIXES_BOUNDARY and len(noun) > 2:
+    if noun and noun[-1] in _LOC_SUFFIXES_BOUNDARY and len(noun) >= 2:
         # 末尾の位置接尾辞を除去して再検索（例：「蓋部内」→「蓋部」）
         # MeCabが「部内」を複合名詞化するケース（蓋部内/収容部内等）でも対応するため
         # 再トークナイズ検証は行わず、base が定義済みかどうかだけで判定する
+        # 基底が1文字の場合（缶内→缶、車内→車）も同様。「車内」のように辞書上
+        # 1語の語は「車＋内」とも読めて曖昧なので、どちらの読みでも先行詞が
+        # あれば通す（複合語読みは上の完全一致、位置語読みはここで拾う）。
         base = noun[:-1]
-        if len(base) >= 2 and base in defined:
+        if base in defined:
             occs = defined[base]
             return True, None, bool(occs) and all(o.verb_origin for o in occs), None
     # 例外1b: 末尾接尾辞の文脈依存タグ揺れ対応（一般化版）。
