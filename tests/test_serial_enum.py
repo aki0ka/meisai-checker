@@ -54,3 +54,17 @@ def test_wired_into_analyze():
     raw = '【特許請求の範囲】\n【請求項1】第1、第2の電極を備え、前記第2、第1の電極は離間している装置。'
     r = analyze(raw, raw_text=raw)
     assert [i['milestone'] for i in r['issues']['tc']].count('TC12') == 2
+
+
+def test_m3_enum_reference_is_info_not_error():
+    from meisai_checker.patent.anaphora import check_zenshou
+    t = '第1、第2の電極を備え、前記第2、第1の電極は離間している装置。'
+    iss = [i for i in check_zenshou({1: t}, {1: []}) if '第' in i['msg']]
+    assert [i['level'] for i in iss] == ['info']
+    assert 'TC12' in iss[0]['msg']
+
+
+def test_m3_normal_zenshou_still_errors():
+    from meisai_checker.patent.anaphora import check_zenshou
+    t = '電極を備え、前記基板は離間している装置。'
+    assert [i['level'] for i in check_zenshou({1: t}, {1: []})] == ['error']

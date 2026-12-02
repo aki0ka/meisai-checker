@@ -275,6 +275,9 @@ def _verb_origin_suggestion(num, surf, noun):
     }
 
 
+# 照応詞の直後に続く序数の列挙形（第N、第Mの）。TC12 と同じ形
+_SERIAL_ENUM_AFTER_PAT = re.compile(r'第[0-9０-９]+(?:、第?[0-9０-９]+)+の')
+
 _COORD_WORDS = {'および', '及び', '並びに', 'ならびに', '又は', 'または', '若しくは', 'もしくは', 'と', 'や'}
 
 
@@ -912,6 +915,7 @@ def check_zenshou(claims, dep_map):
         # 群先行警告になってしまう（例：請求項1「複数の回線」導入後、
         # 独立した請求項2で「回線」を単数導入しても誤って群参照扱いされる）。
         plural_intro_words = {}
+        _serial_enum_seen = set()
         first_seen_as_plural = _scan_first_seen_as_plural(
             ancestor_tokens + tokens, intro_words=plural_intro_words)
 
@@ -926,6 +930,23 @@ def check_zenshou(claims, dep_map):
             _intro = _introducer_after_zenshou(body, tokens, i)
             if _intro:
                 issues.append(_introducer_collision_issue(num, t['surf'], *_intro))
+                continue
+
+            # 「前記第２、第１の電極」（序数の列挙形）：1つの照応詞が複数の先行詞を
+            # 同時に指す書き方で、先行詞の照合（「前記第２」だけを切り出した error 等）は
+            # 意味を成さない。書き方そのものの問題として TC12 が警告するので、
+            # ここでは照合せず TC12 参照の info にする。
+            _em = _SERIAL_ENUM_AFTER_PAT.match(body, tokens[i]['end'])
+            if _em:
+                if (num, _em.group(0)) not in _serial_enum_seen:
+                    _serial_enum_seen.add((num, _em.group(0)))
+                    issues.append({
+                        'claim': num, 'level': 'info',
+                        'word': t['surf'], 'noun': _em.group(0),
+                        'msg': (f"請求項{num}：「{t['surf']}{_em.group(0)}…」は序数の列挙形のため、"
+                                f"先行詞の照合を行っていません。個別に記載する書き換えは"
+                                f"TC12（序数の列挙形）の指摘を参照してください。"),
+                    })
                 continue
 
             # 「前記全ての／すべての／それぞれのN」（「前記各N」と同型の二重委任）
