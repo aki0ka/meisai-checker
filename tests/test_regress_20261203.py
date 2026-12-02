@@ -40,3 +40,9 @@ def test_ittsui_warning_message_uses_ittsui():
 def test_fukusu_warning_message_unchanged():
     t = '複数の脚体を備え、前記脚体は金属製である装置。'
     assert '「複数の脚体」（群）' in _m3(t)[0]['msg']
+
+
+def test_kei_suffix_kept_in_reference():
+    """「照明光学系内」で導入し「該照明光学系の」で受けても語尾「系」が欠けない。"""
+    t = '照明光学系内の位置に配置された変調器を備え、該照明光学系の光束を透過する装置。'
+    assert _m3(t) == []
