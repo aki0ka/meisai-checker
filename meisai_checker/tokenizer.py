@@ -273,6 +273,10 @@ def _strip_quant_prefix(name_toks):
     if (t0['surf'] in _QUANT_MODS and len(name_toks) >= 2
             and name_toks[1]['surf'] == 'の'):
         return name_toks[2:], 'quant'
+    # 「一対の」: 2個の群として「複数の」と同様に扱う
+    if (len(name_toks) >= 4 and t0['surf'] == '一' and name_toks[1]['surf'] == '対'
+            and name_toks[2]['surf'] == 'の'):
+        return name_toks[3:], 'quant'
     # ORDINAL_MODS + 'の': 一方のセンサ
     if (t0['surf'] in _ORDINAL_MODS and len(name_toks) >= 2
             and name_toks[1]['surf'] == 'の'):
@@ -375,6 +379,10 @@ def _noun_span(tokens, start_idx):
             span.append(t)
             i += 1
             continue
+        # 接続詞「並びに」（並び＋に）は名詞句の一部ではない：「前記回路基板並びに前記筐体」
+        if (span and t['surf'] == '並び' and i + 1 < n
+                and tokens[i + 1]['surf'] == 'に'):
+            break
         # 形式名詞（うち・とき・こと等）は名詞句の核ではないので停止
         # ただし直前が接頭辞のときは副詞可能名詞でも継続（不具合・大規模・副波長 等）
         if _is_formal_noun_tok(t):
@@ -1073,6 +1081,15 @@ def _scan_first_seen_as_plural(tokens):
                 result[core] = True
             # 「複数の」+核名詞をまとめて消費
             i = i + 2 + (len(span) if span else 1)
+            continue
+        # 「一対 の N」パターン: 2個の群としての導入（「複数のN」と同扱い）
+        if (t['surf'] == '一' and i + 3 < n and tokens[i + 1]['surf'] == '対'
+                and tokens[i + 2]['surf'] == 'の' and _is_noun_tok(tokens[i + 3])):
+            span = _noun_span(tokens, i + 3)
+            core = _span_to_str(span)
+            if len(core) >= 2 and core not in result:
+                result[core] = True
+            i = i + 3 + (len(span) if span else 1)
             continue
         # 通常の名詞句（裸名詞としての登場）
         if _is_noun_tok(t) or _is_verb_noun_bridge_start(tokens, i):

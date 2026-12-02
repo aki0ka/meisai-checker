@@ -1,0 +1,29 @@
+# -*- coding: utf-8 -*-
+"""2026-12-03 kijun_ledger 報告の回帰テスト。
+
+1. 「前記回路基板並びに前記筐体」が「回路基板並び」に誤結合される。
+2. 「一対の補強脚」→「前記補強脚」は「複数の」と同様に群先行 warning（error ではない）。
+"""
+from __future__ import annotations
+
+from meisai_checker.patent.anaphora import check_zenshou
+
+
+def _m3(t):
+    return [i for i in check_zenshou({1: t}, {1: []}) if i['level'] in ('error', 'warning')]
+
+
+def test_narabini_is_coordination():
+    t = '回路基板と、筐体と、を備え、前記回路基板並びに前記筐体は金属製である装置。'
+    assert _m3(t) == []
+
+
+def test_ittsui_bare_zenshou_is_warning_not_error():
+    t = '一対の補強脚を備え、前記補強脚は金属製である装置。'
+    levels = [i['level'] for i in _m3(t)]
+    assert levels == ['warning']
+
+
+def test_ittsui_exact_match_ok():
+    t = '一対の脚体を備え、前記一対の脚体は互いに平行である装置。'
+    assert _m3(t) == []
