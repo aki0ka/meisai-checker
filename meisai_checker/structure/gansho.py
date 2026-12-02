@@ -401,7 +401,7 @@ def _ga11_tesuryo(blocks: list[tuple[str, str, int]]) -> list[dict]:
     if ('納付番号' in keys or '納付書番号' in keys) and has_kinugaku:
         issues.append({
             'level': 'error', 'check': 'GA11',
-            'msg': ("電子現金納付（【納付番号】）または現金納付（【納付書番号】）の場合、"
+            'msg': ("電子現金納付（【納付番号】）又は現金納付（【納付書番号】）の場合、"
                     "【納付金額】は記録できません。")
         })
 

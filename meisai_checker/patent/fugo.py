@@ -973,7 +973,7 @@ def check_fugo(claims, sections):
             issues.append({
                 "milestone": "M4", "level": "error",
                 "msg": (f"符号「{fugo}」に複数の要素名が対応しています：" +
-                        "・".join(names) + "（誤記または表記ゆれの可能性）"),
+                        "・".join(names) + "（誤記又は表記ゆれの可能性）"),
                 "detail": f"offset {list(name_map.values())}",
                 "para_ids": [_offset_to_para_id(desc_text, off)
                              for off in name_map.values()],

@@ -142,7 +142,7 @@ def _check_or_no(claim_num: int, body: str) -> list[dict]:
             'level': 'warning',
             'check': 'ambiguity_conjunction',
             'msg': (f"請求項{claim_num}：「{m.group(0)}」は"
-                    f"「({a}または{b})の{c}」と「{a}または({b}の{c})」の"
+                    f"「({a}又は{b})の{c}」と「{a}又は({b}の{c})」の"
                     f"2通りに解釈できます。結合順序を明確にしてください。")
         })
     return issues

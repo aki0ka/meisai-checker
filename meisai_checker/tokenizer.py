@@ -1048,7 +1048,7 @@ def _noun_after_zenshou(tokens, zenshou_idx):
 _PLURAL_INTRO_MODS = {'複数'}
 
 
-def _scan_first_seen_as_plural(tokens):
+def _scan_first_seen_as_plural(tokens, intro_words=None):
     """トークン列を文字列順に走査し、各核名詞 N の「初出時の量化子状態」を記録する。
 
     「早いものがち戦略」:
@@ -1058,6 +1058,9 @@ def _scan_first_seen_as_plural(tokens):
 
     照応詞（前記・上記・当該・該）の直後の名詞句は参照であって導入ではないため
     スキップする（_collect_defined_nouns と同じ扱い）。
+
+    intro_words: dict を渡すと、群として導入した核名詞 → 量化子の表層（「複数」「一対」）を
+    格納する（警告文言用）。
 
     戻り値: dict[核名詞 str, bool]
     """
@@ -1079,6 +1082,8 @@ def _scan_first_seen_as_plural(tokens):
             core = _span_to_str(span)
             if len(core) >= 2 and core not in result:
                 result[core] = True
+                if intro_words is not None:
+                    intro_words[core] = '複数'
             # 「複数の」+核名詞をまとめて消費
             i = i + 2 + (len(span) if span else 1)
             continue
@@ -1089,6 +1094,8 @@ def _scan_first_seen_as_plural(tokens):
             core = _span_to_str(span)
             if len(core) >= 2 and core not in result:
                 result[core] = True
+                if intro_words is not None:
+                    intro_words[core] = '一対'
             i = i + 3 + (len(span) if span else 1)
             continue
         # 通常の名詞句（裸名詞としての登場）

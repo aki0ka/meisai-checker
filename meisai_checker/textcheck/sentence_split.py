@@ -148,7 +148,7 @@ def check_sentence_split(sections):
                 "level": "info",
                 "msg": (
                     f"条件節が{len(matches)}つ重なっています"
-                    f"—文を分割するか「かつ」「または」で並列化することを検討（1-5）"
+                    f"—文を分割するか「かつ」「又は」で並列化することを検討（1-5）"
                 ),
                 "detail": snippet,
             }

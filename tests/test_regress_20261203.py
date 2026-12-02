@@ -27,3 +27,16 @@ def test_ittsui_bare_zenshou_is_warning_not_error():
 def test_ittsui_exact_match_ok():
     t = '一対の脚体を備え、前記一対の脚体は互いに平行である装置。'
     assert _m3(t) == []
+
+
+def test_ittsui_warning_message_uses_ittsui():
+    t = '一対の補強脚を備え、前記補強脚は金属製である装置。'
+    msg = _m3(t)[0]['msg']
+    assert '「一対の補強脚」（群）' in msg
+    assert '前記一対の補強脚' in msg
+    assert '複数の' not in msg
+
+
+def test_fukusu_warning_message_unchanged():
+    t = '複数の脚体を備え、前記脚体は金属製である装置。'
+    assert '「複数の脚体」（群）' in _m3(t)[0]['msg']

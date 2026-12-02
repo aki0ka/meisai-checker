@@ -56,7 +56,7 @@ def _jis_char_status(char):
         return 'skip', '改行/タブ'
     # 改ページ (Form Feed): Wordからの変換で混入する可能性あり
     if cp == 0x0C:
-        return 'warn', '改ページ文字（FF, U+000C）が含まれています。出願前に削除または改行に変換を推奨します。'
+        return 'warn', '改ページ文字（FF, U+000C）が含まれています。出願前に削除又は改行に変換を推奨します。'
     # その他の制御文字 (0x00-0x1F, 0x7F)
     if cp < 0x20 or cp == 0x7F:
         return 'ng', f'制御文字（U+{cp:04X}）'
@@ -107,11 +107,11 @@ def _jis_char_status(char):
 
 # 代替文字の提案テーブル
 _JIS_ALTERNATIVES = {
-    'Ⅰ': 'I（半角）またはI（全角）',
-    'Ⅱ': 'II（半角）またはII（全角）',
-    'Ⅲ': 'III（半角）またはIII（全角）',
-    'Ⅳ': 'IV（半角）またはIV（全角）',
-    'Ⅴ': 'V（半角）またはV（全角）',
+    'Ⅰ': 'I（半角）又はI（全角）',
+    'Ⅱ': 'II（半角）又はII（全角）',
+    'Ⅲ': 'III（半角）又はIII（全角）',
+    'Ⅳ': 'IV（半角）又はIV（全角）',
+    'Ⅴ': 'V（半角）又はV（全角）',
     'Ⅵ': 'VI（半角）',
     'Ⅶ': 'VII（半角）',
     'Ⅷ': 'VIII（半角）',
@@ -149,10 +149,10 @@ _JIS_ALTERNATIVES = {
     'ⅹ': 'x（半角）に変更',
     '㈱': '（株）に変更',
     '㈲': '（有）に変更',
-    '㌔': 'キロ またはkg等に変更',
-    '㍉': 'ミリ またはmm等に変更',
-    '㌢': 'センチ またはcm等に変更',
-    '㌃': 'アール またはa等に変更',
+    '㌔': 'キロ 又はkg等に変更',
+    '㍉': 'ミリ 又はmm等に変更',
+    '㌢': 'センチ 又はcm等に変更',
+    '㌃': 'アール 又はa等に変更',
     '㎜': 'mmに変更',
     '㎝': 'cmに変更',
     '㎡': 'm2に変更',
@@ -227,7 +227,7 @@ def check_jis(sections):
                 ff_offset = text.find('\x0c')
                 claim, para_id = _jump_target(sec_key, text, ff_offset, jumpable)
                 seen_warn[key] = (label, ff_line, context,
-                    '改ページ文字（FF, U+000C）が含まれています。出願前に削除または改行に変換を推奨します。',
+                    '改ページ文字（FF, U+000C）が含まれています。出願前に削除又は改行に変換を推奨します。',
                     'U+000C', claim, para_id)
         offset = 0
         for lineno, line in enumerate(text.splitlines(), 1):

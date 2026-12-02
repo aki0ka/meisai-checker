@@ -247,15 +247,15 @@ def _uniqueness_warning_same_claim(num, surf, noun, count, extra_claims=None):
     }
 
 
-def _plural_intro_warning(num, surf, noun):
+def _plural_intro_warning(num, surf, noun, quant='複数'):
     """早いものがち戦略：群（複数のN）が先行しているのに裸の「前記N」で照応した場合の警告。"""
     return {
         'claim': num, 'level': 'warning',
         'word': surf, 'noun': noun,
-        'msg': (f"請求項{num}：「{noun}」は「複数の{noun}」（群）として先に導入されています。"
+        'msg': (f"請求項{num}：「{noun}」は「{quant}の{noun}」（群）として先に導入されています。"
                 f"裸の「{surf}{noun}」では群中のどの個体を指すか定まらず唯一性が崩れます。"
-                f"群全体を指すなら「{surf}複数の{noun}」、"
-                f"個体を指すなら「{surf}複数の{noun}のそれぞれ」「{surf}複数の{noun}のうちの少なくとも１つ」、"
+                f"群全体を指すなら「{surf}{quant}の{noun}」、"
+                f"個体を指すなら「{surf}{quant}の{noun}のそれぞれ」「{surf}{quant}の{noun}のうちの少なくとも１つ」、"
                 f"又は先行詞側に固有名称を付与することを検討してください。"),
     }
 
@@ -911,7 +911,9 @@ def check_zenshou(claims, dep_map):
         # 「複数のN」を導入しただけで、別の独立請求項の裸「前記N」まで
         # 群先行警告になってしまう（例：請求項1「複数の回線」導入後、
         # 独立した請求項2で「回線」を単数導入しても誤って群参照扱いされる）。
-        first_seen_as_plural = _scan_first_seen_as_plural(ancestor_tokens + tokens)
+        plural_intro_words = {}
+        first_seen_as_plural = _scan_first_seen_as_plural(
+            ancestor_tokens + tokens, intro_words=plural_intro_words)
 
         for i, t in enumerate(tokens):
             if t['surf'] not in _ZENSHOU_WORDS:
@@ -1167,7 +1169,8 @@ def check_zenshou(claims, dep_map):
                         if (first_seen_as_plural.get(noun) is True
                                 and (num, noun) not in _plural_intro_seen):
                             _plural_intro_seen.add((num, noun))
-                            issues.append(_plural_intro_warning(num, t['surf'], noun))
+                            issues.append(_plural_intro_warning(
+                                num, t['surf'], noun, plural_intro_words.get(noun, '複数')))
                         # 後付け修飾節：先行詞が既に一意なのに直前の連体修飾節
                         # （「前記Aが〜した前記B」「出力された前記B」等、主語の
                         # 有無・時制を問わない）で絞り込もうとしている。
@@ -1234,7 +1237,8 @@ def check_zenshou(claims, dep_map):
                         and first_seen_as_plural.get(noun) is True):
                     if (num, noun) not in _plural_intro_seen:
                         _plural_intro_seen.add((num, noun))
-                        issues.append(_plural_intro_warning(num, t['surf'], noun))
+                        issues.append(_plural_intro_warning(
+                                num, t['surf'], noun, plural_intro_words.get(noun, '複数')))
                     suppressed = True
 
                 # 「前記各X」: 「各」は前記と違い先行詞（談話参照点）を要求しない
@@ -1389,7 +1393,8 @@ def check_zenshou(claims, dep_map):
                 if (first_seen_as_plural.get(noun) is True
                         and (num, noun) not in _plural_intro_seen):
                     _plural_intro_seen.add((num, noun))
-                    issues.append(_plural_intro_warning(num, t['surf'], noun))
+                    issues.append(_plural_intro_warning(
+                                num, t['surf'], noun, plural_intro_words.get(noun, '複数')))
                 # 後付け修飾節：先行詞が既に一意なのに直前の連体修飾節
                 # （「前記Aが〜した前記B」「出力された前記B」等、主語の
                 # 有無・時制を問わない）で絞り込もうとしている。

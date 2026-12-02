@@ -123,7 +123,7 @@ def _check_category(cat_name: str, entries: list[tuple[str, int, str]]) -> list[
             issues.append({
                 'milestone': 'M5', 'level': 'error',
                 'msg': (f'【{cat_name}{znum}】のサフィックス英字が'
-                        f'「Ａ」または「ａ」から始まっていません（最初: {raws[0]}）'),
+                        f'「Ａ」又は「ａ」から始まっていません（最初: {raws[0]}）'),
             })
             continue  # 先頭が不正なら後続順序チェックはスキップ
 

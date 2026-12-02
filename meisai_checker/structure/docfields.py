@@ -216,7 +216,7 @@ def _fc5_sentou_children(headings: list[tuple[str, int]]) -> list[dict]:
     if not (has_pat or has_nonpat):
         issues.append({
             'level': 'error', 'check': 'FC5',
-            'msg': ("【先行技術文献】の配下に【特許文献】または【非特許文献】が"
+            'msg': ("【先行技術文献】の配下に【特許文献】又は【非特許文献】が"
                     "記録されていません。")
         })
     return issues

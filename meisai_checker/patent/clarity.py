@@ -19,7 +19,7 @@ from ..parser import KIND_INDEPENDENT
 # (キーワード, カテゴリラベル, 補足メッセージ)
 _VAGUE_KEYWORDS: list[tuple[str, str, str]] = [
     # 裁量的表現
-    ('適宜',         '裁量的表現', '条件または基準値を明示してください。'),
+    ('適宜',         '裁量的表現', '条件又は基準値を明示してください。'),
     ('必要に応じて', '裁量的表現', '条件を具体的に記載してください。'),
     ('場合によっては', '裁量的表現', '条件を具体的に記載してください。'),
     # 好適表現
@@ -80,7 +80,7 @@ def check_vague_range(
                 'check': 'clarity_vague_range',
                 'msg': (
                     f'請求項{num}：「{matched}」は数値範囲を曖昧にします。'
-                    f'具体的な数値または数値範囲（〇〇以上〇〇以下）で記載してください。'
+                    f'具体的な数値又は数値範囲（〇〇以上〇〇以下）で記載してください。'
                     f'{_VAGUE_CITE}'
                 ),
             })
@@ -310,7 +310,7 @@ def _check_sentence_relative(
                 'check': 'clarity_relative',
                 'msg': (
                     f'{prefix}程度副詞「{adv}」は技術的根拠になりません。'
-                    f'具体的な数値または条件で記載してください。'
+                    f'具体的な数値又は条件で記載してください。'
                     f'{cite}'
                 ),
                 'target_text': adv,  # GUI: クリック時にこの語をマーカー表示
