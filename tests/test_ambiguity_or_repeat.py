@@ -1,0 +1,12 @@
+"""M7 P2: 「AX又はAYのC」の修飾語反復は並列が明示されているため警告しない"""
+from meisai_checker.patent.ambiguity import _check_or_no
+
+
+def test_repeated_modifier_not_flagged():
+    assert _check_or_no(1, '散布時の風速又は散布時の風向に応じて') == []
+    assert _check_or_no(1, '上面の幅又は上面の高さに応じて') == []
+
+
+def test_genuine_ambiguity_still_flagged():
+    assert _check_or_no(1, '温度又は湿度の変化に応じて')
+    assert _check_or_no(1, '第１の温度又は第２の温度の差')
