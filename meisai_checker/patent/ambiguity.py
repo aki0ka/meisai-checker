@@ -107,49 +107,94 @@ _OR_NO_PAT = re.compile(
     re.UNICODE
 )
 
+_OR_SURFS = {'又', 'または', 'もしくは', 'あるいは', '若しくは', '或いは'}
+_NP_POS = {'名詞', '接頭辞', '接尾辞'}
+
+
+def _is_no(t: dict) -> bool:
+    """連体の格助詞「の」（「ので」の準体助詞「の」は除く）"""
+    return t['surf'] == 'の' and t['pos'] == '助詞' and t.get('pos1') == '格助詞'
+
+
 def _check_or_no(claim_num: int, body: str) -> list[dict]:
-    """「AまたはBのC」パターンの結合多義性を検出する。
+    """「AまたはBのC」パターンの結合多義性を検出する（info）。
 
-    「又」「の」などの二項演算子の結合優先順序が不確定になるパターン。
-    例: 「請求項2または3に記載のX」が理論的には「(2or3)に記載のX」と
-    「2or(3に記載のX)」の2通りに読める。
+    「又」「の」の結合優先順序が不確定になるパターン。
+    例: 「温度又は湿度の変化」は「(温度又は湿度)の変化」と
+    「温度又は(湿度の変化)」の2通りに読める。
 
-    ただし、「請求項2または3に記載の～」のような定型句は除外する。
+    偽陽性を抑えるため、形態素解析で次の形に限定する。
+      ・接続詞（又は等）の直前が名詞
+      ・直後が 名詞列B + 格助詞「の」 + 名詞C
+    除外:
+      ・「請求項2又は3に記載」等の定型句
+      ・「ので」の準体助詞、並列が名詞でない場合
+      ・Bの冒頭語がAにも現れる反復（「散布時の風速又は散布時の風向」等）
+        … 並列構造が明示されている
     """
     issues = []
+    tokens = _tokenize(body)
+    n = len(tokens)
 
-    # 定型句の除外パターン（特許実務で読み方が確定している表現）
-    # 「請求項2または3に記載」「請求項2または請求項3に記載」のように
-    # 2番目以降の数字の前に「請求項」が繰り返される表記も許容する
     _EXCLUDE_PATTERNS = [
         r'請求項\d+(?:(?:、|又は|または|もしくは|若しくは)(?:請求項)?\d+)+に記載',
         r'特許請求の範囲\d+(?:(?:、|又は|または|もしくは|若しくは)(?:特許請求の範囲)?\d+)+',
     ]
 
-    for m in _OR_NO_PAT.finditer(body):
-        matched_text = m.group(0)
-
-        # 定型句に該当する場合はスキップ
-        if any(re.search(pat, matched_text) for pat in _EXCLUDE_PATTERNS):
+    for i, t in enumerate(tokens):
+        if t['surf'] not in _OR_SURFS or t['pos'] != '接続詞':
             continue
-
-        a, b, c = m.group(1), m.group(2), m.group(3)
-        # A・Bが両方名詞的な長さ（1文字だけの助詞等を除外）
-        if len(a) < 2 or len(b) < 2 or len(c) < 1:
+        # 「又」+「は」
+        j = i + 1
+        if j < n and tokens[j]['surf'] == 'は' and tokens[j]['pos'] == '助詞':
+            j += 1
+        # A: 直前が名詞
+        if i == 0 or tokens[i-1]['pos'] != '名詞':
             continue
-        # 語の反復（「散布時の風速又は散布時の風向」「散布時における風速又は散布時の風向」
-        # 「温度又は温度の変化」）：Bの冒頭語XがAにも現れる反復なら、並列構造が
-        # 明示されており「(A又はX)のC」とは読めないため除外する
-        b_head = re.split(r'の|における|に対する|に係る|での|にて|で', b, maxsplit=1)[0]
-        if len(b_head) >= 2 and b_head in a:
+        a_start = i - 1
+        while (a_start > 0 and (tokens[a_start-1]['pos'] in _NP_POS or _is_no(tokens[a_start-1]))
+               and tokens[i-1]['end'] - tokens[a_start-1]['start'] <= 20):
+            a_start -= 1
+        # B: 名詞列
+        k = j
+        while k < n and tokens[k]['pos'] in _NP_POS:
+            k += 1
+        if k == j or k >= n or not _is_no(tokens[k]):
+            continue
+        # 序数「第２の温度」はそれ自体で一つの名詞句 → Bに取り込んで次の「の」を探す
+        if tokens[k-1].get('pos1') == '数詞' and k + 1 < n and tokens[k+1]['pos'] in _NP_POS:
+            k2 = k + 1
+            while k2 < n and tokens[k2]['pos'] in _NP_POS:
+                k2 += 1
+            if k2 >= n or not _is_no(tokens[k2]):
+                continue
+            k = k2
+        # C: 名詞
+        m = k + 1
+        while m < n and tokens[m]['pos'] in _NP_POS and tokens[m]['end'] - tokens[k+1]['start'] <= 15:
+            m += 1
+        if m == k + 1:
+            continue
+        a = body[tokens[a_start]['start']:tokens[i-1]['end']]
+        b = body[tokens[j]['start']:tokens[k-1]['end']]
+        c = body[tokens[k+1]['start']:tokens[m-1]['end']]
+        whole = body[tokens[a_start]['start']:tokens[m-1]['end']]
+        if any(re.search(pat, whole) for pat in _EXCLUDE_PATTERNS):
+            continue
+        if len(a) < 2 or len(b) < 2:
+            continue
+        # 語の反復（並列が明示されている）
+        left = re.split(r'[、。]', body[:tokens[i]['start']])[-1][-30:]
+        if b in a or b in left:
             continue
         issues.append({
             'claim': claim_num,
-            'level': 'warning',
+            'level': 'info',
             'check': 'ambiguity_conjunction',
-            'msg': (f"請求項{claim_num}：「{m.group(0)}」は"
+            'msg': (f"請求項{claim_num}：「{whole}」は"
                     f"「({a}又は{b})の{c}」と「{a}又は({b}の{c})」の"
-                    f"2通りに解釈できます。結合順序を明確にしてください。")
+                    f"2通りに解釈できる可能性があります。"
+                    f"どちらの意味でも差がなければ対応不要です。")
         })
     return issues
 
