@@ -137,10 +137,11 @@ def _check_or_no(claim_num: int, body: str) -> list[dict]:
         # A・Bが両方名詞的な長さ（1文字だけの助詞等を除外）
         if len(a) < 2 or len(b) < 2 or len(c) < 1:
             continue
-        # 修飾語の反復（「散布時の風速又は散布時の風向」）：
-        # Bの「X」がAの「Xの〜」と同形の反復なら、並列構造が明示されており
-        # 「(A又はX)のC」とは読めないため除外する
-        if (b + 'の') in a:
+        # 語の反復（「散布時の風速又は散布時の風向」「散布時における風速又は散布時の風向」
+        # 「温度又は温度の変化」）：Bの冒頭語XがAにも現れる反復なら、並列構造が
+        # 明示されており「(A又はX)のC」とは読めないため除外する
+        b_head = re.split(r'の|における|に対する|に係る|での|にて|で', b, maxsplit=1)[0]
+        if len(b_head) >= 2 and b_head in a:
             continue
         issues.append({
             'claim': claim_num,

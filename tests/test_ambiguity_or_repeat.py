@@ -10,3 +10,9 @@ def test_repeated_modifier_not_flagged():
 def test_genuine_ambiguity_still_flagged():
     assert _check_or_no(1, '温度又は湿度の変化に応じて')
     assert _check_or_no(1, '第１の温度又は第２の温度の差')
+
+
+def test_repeated_head_with_other_particles_not_flagged():
+    assert _check_or_no(1, '散布時の風速又は散布時における風向の変化') == []
+    assert _check_or_no(1, '散布時における風速又は散布時の風向に応じて') == []
+    assert _check_or_no(1, '温度又は温度の変化に応じて') == []
