@@ -440,6 +440,11 @@ def _collect_var_symbol(tokens, i):
     return ''.join(var_parts), k
 
 
+# 章立て見出し行の行頭（「２．」「１−１．」「（１）」）
+_HEADING_LINE_RE = re.compile(
+    r'^[\s　]*(?:[０-９]+(?:[−－\-‐][０-９]+)*[．.、]|（[０-９]+）)')
+
+
 def _extract_elements_tokens(text):
     """テキストをトークン化し（要素名, 符号, char_offset）ペアを返す。
 
@@ -478,6 +483,10 @@ def _extract_elements_tokens(text):
         # カギカッコ内をマスク（同じ文字数でオフセットを保持）
         masked = re.sub(r'「[^」]*」|『[^』]*』',
                          lambda m: '　' * len(m.group()), line)
+        # 章立て見出し行（「２．動作（１）基本動作（２）応用動作」等）の枝番
+        # 「（１）」は符号ではない。行頭が章番号で句点を含まない行に限りマスクする
+        if _HEADING_LINE_RE.match(masked) and '。' not in masked:
+            masked = re.sub(r'（[０-９]+）', lambda m: '　' * len(m.group()), masked)
         tokens = _tokenize(masked)
         for t in tokens:
             t['start'] += offset
