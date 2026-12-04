@@ -150,3 +150,10 @@ class TestChangeVerbOriginBasis:
         """読点を挟んだ別節の「から」は変化動詞の起点ではない。"""
         assert any('増加' in m for m in
                    self._msgs('外部から入力された信号を増幅し、強度を増加させる'))
+
+
+def test_correlation_hodo_renyoukei_no_relative_warning():
+    """「Aが大きいほど…Bを短くする」はほど連動表現。後方の連用形「短く」も相対形容詞とみなし誤検知しない。"""
+    from meisai_checker.patent.clarity import _check_sentence_relative
+    assert _check_sentence_relative('速度が大きいほど、時間差を短くする', '', 'warning') == []
+    assert _check_sentence_relative('速度が大きい', '', 'warning') != []

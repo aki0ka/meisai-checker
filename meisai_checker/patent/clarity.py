@@ -271,7 +271,10 @@ def _is_correlation_expr(sentence: str) -> bool:
     if not m:
         return False
     after = sentence[m.end():]
-    return _has_change_verb(after) or any(adj in after for adj in _RELATIVE_ADJECTIVES)
+    if _has_change_verb(after) or any(adj in after for adj in _RELATIVE_ADJECTIVES):
+        return True
+    # 連用形（「時間差を短くする」「大きくする」）も相対形容詞として扱う
+    return any(adj[:-1] + 'く' in after for adj in _RELATIVE_ADJECTIVES if adj.endswith('い'))
 
 
 # 「XからNを増加させた」等、変化の起点を「から」で明示する表現（起点自体が比較基準）。
