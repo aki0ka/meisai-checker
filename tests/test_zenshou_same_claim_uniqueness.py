@@ -60,3 +60,20 @@ def test_same_claim_duplicate_with_distributive_marker_is_ok():
     )
     warnings = [w for w in _warnings({1: text}) if w.get('noun') == '光学ノイズ']
     assert warnings == []
+
+
+def test_ancestor_claim_internal_duplicate_is_warning():
+    """引用先の請求項1内に「複数のパン生地」が照応詞なしで2回導入されている場合、
+    請求項2の「前記複数のパン生地」は先行詞が特定できない（請求項単位の集計では
+    1件に数えられて見逃していた）。"""
+    claims = {
+        1: ('複数のパン生地の温度に関する第１情報と、前記複数のパン生地の発酵時間に関する第２情報とを取得する取得部と、'
+            '複数のパン生地のうち焼成対象となる対象パン生地を決定する決定部と、'
+            '前記対象パン生地の焼成を指示する指示部と、を有する、オーブン制御装置。'),
+        2: ('前記決定部は、前記第１情報及び前記第２情報に基づいて、前記複数のパン生地の焼成順序を決定する、'
+            '請求項１に記載のオーブン制御装置。'),
+    }
+    ws = _warnings(claims, {1: [], 2: [1]})
+    assert any(w['claim'] == 2 and w['noun'] == '複数のパン生地' for w in ws)
+    # 請求項1自身の「前記複数のパン生地」（その時点では1回しか導入されていない）は警告しない
+    assert not any(w['claim'] == 1 and w.get('noun') == '複数のパン生地' for w in ws)

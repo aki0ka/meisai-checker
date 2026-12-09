@@ -247,6 +247,18 @@ def _uniqueness_warning_same_claim(num, surf, noun, count, extra_claims=None):
     }
 
 
+def _uniqueness_warning_ancestor_claim(num, surf, noun, anc, count):
+    """引用先の請求項内で同じ名詞句が複数回、照応詞なしで導入されている場合の警告。"""
+    return {
+        'claim': num, 'level': 'warning',
+        'word': surf, 'noun': noun,
+        'msg': (f"請求項{num}：「{surf}{noun}」の先行詞が請求項{anc}内に{count}箇所存在し、"
+                f"どちらを指すか特定できません（先行詞重複）。"
+                f"請求項{anc}で2回目以降を「{surf}{noun}」に改めるか、"
+                f"それぞれに固有の名称を付与することを検討してください。"),
+    }
+
+
 def _plural_intro_warning(num, surf, noun, quant='複数'):
     """早いものがち戦略：群（複数のN）が先行しているのに裸の「前記N」で照応した場合の警告。"""
     return {
@@ -1178,9 +1190,22 @@ def check_zenshou(claims, dep_map):
                             bare = _bare_claims_tokenized(noun, anc_body_toks, claim_defined_nouns)
                             if noun in same_claim_defined:
                                 bare.add(num)
-                        if (len(bare) > 1 or same_claim_dup) and (num, noun) not in _uniqueness_seen:
+                        # 祖先請求項の中で同じ名詞句が照応詞なしで複数回導入されている場合
+                        # （請求項1内に「複数のN」が2箇所）。請求項単位の集計では1件に
+                        # 数えられて見逃すため、導入箇所数でも判定する。
+                        _anc_dup = None
+                        if not same_claim_dup and len(bare) <= 1:
+                            for _a in sorted(bare - {num}):
+                                _cnt = len(claim_defined_nouns.get(_a, {}).get(noun, []))
+                                if _cnt > 1:
+                                    _anc_dup = (_a, _cnt)
+                                    break
+                        if (len(bare) > 1 or same_claim_dup or _anc_dup) and (num, noun) not in _uniqueness_seen:
                             _uniqueness_seen.add((num, noun))
-                            if same_claim_dup:
+                            if _anc_dup:
+                                issues.append(_uniqueness_warning_ancestor_claim(
+                                    num, t['surf'], noun, *_anc_dup))
+                            elif same_claim_dup:
                                 issues.append(_uniqueness_warning_same_claim(
                                     num, t['surf'], noun, len(same_claim_defined[noun]),
                                     bare if len(bare) > 1 else None))
@@ -1402,9 +1427,28 @@ def check_zenshou(claims, dep_map):
                     bare = _bare_claims_tokenized(noun, anc_body_toks, claim_defined_nouns)
                     if noun in same_claim_defined:
                         bare.add(num)
-                if (len(bare) > 1 or same_claim_dup) and (num, noun) not in _uniqueness_seen:
+                # 引用先の1つの請求項内で同じ名詞句が照応詞なしで複数回導入されている場合
+                # （請求項1内に「複数のN」が2箇所）。請求項単位の集計では1件に数えられて
+                # 見逃すため、導入箇所数でも判定する。
+                _anc_dup = None
+                if not same_claim_dup and len(bare) <= 1:
+                    if len(direct_parents) > 1:
+                        _dup_scope = set()
+                        for parent in direct_parents:
+                            _dup_scope |= get_all_ancestors(parent, dep_map, _cache) | {parent}
+                    else:
+                        _dup_scope = set(ancestors)
+                    for _a in sorted(_dup_scope):
+                        _cnt = len(claim_defined_nouns.get(_a, {}).get(noun, []))
+                        if _cnt > 1:
+                            _anc_dup = (_a, _cnt)
+                            break
+                if (len(bare) > 1 or same_claim_dup or _anc_dup) and (num, noun) not in _uniqueness_seen:
                     _uniqueness_seen.add((num, noun))
-                    if same_claim_dup:
+                    if _anc_dup:
+                        issues.append(_uniqueness_warning_ancestor_claim(
+                            num, t['surf'], noun, *_anc_dup))
+                    elif same_claim_dup:
                         issues.append(_uniqueness_warning_same_claim(
                             num, t['surf'], noun, len(same_claim_defined[noun]),
                             bare if len(bare) > 1 else None))
