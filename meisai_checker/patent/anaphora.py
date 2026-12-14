@@ -77,6 +77,17 @@ def _quant_prefix_before(tokens, i):
             return cand
     return None
 
+def _distrib_has_domain(tokens, i, quant):
+    """「Nのそれぞれの前記X」型か。quant（分配語）の直前が「名詞＋の」ならTrue。"""
+    k = i - 1  # 'の'
+    j = k
+    while j > 0 and ''.join(t['surf'] for t in tokens[j:k]) != quant:
+        j -= 1
+        if k - j > 4:
+            return False
+    return (j >= 2 and tokens[j - 1]['surf'] == 'の'
+            and tokens[j - 2].get('pos', '').startswith('名詞'))
+
 # 請求項前文の候補パターン（"…であって"/"…において" の後）
 # 実装では末尾名詞との繰り返しを確認して判定
 _PREAMBLE_CANDIDATE_PAT = re.compile(r'(?<!も)(?<!ステップ)(?:であって|において)[、,]')
@@ -259,8 +270,93 @@ def _uniqueness_warning_ancestor_claim(num, surf, noun, anc, count):
     }
 
 
-def _plural_intro_warning(num, surf, noun, quant='複数'):
-    """早いものがち戦略：群（複数のN）が先行しているのに裸の「前記N」で照応した場合の警告。"""
+_GENITIVE_CHAIN_POS = ('名詞', '接尾辞', '接頭辞', '代名詞')
+
+
+def _genitive_before(tokens, zenshou_idx):
+    """照応詞の直前にある「Nの」連鎖（名詞句＋の）の表層を返す。なければ ''。
+
+    「第１領域の前記センサ」→「第１領域の」。句読点・動詞・助詞（の以外）で止める。
+    """
+    i = zenshou_idx
+    if i < 2 or tokens[i - 1]['surf'] != 'の':
+        return ''
+    k = i - 1
+    while k > 0:
+        t = tokens[k - 1]
+        if t['pos'] in _GENITIVE_CHAIN_POS or (t['surf'] == 'の' and t['pos'] == '助詞'):
+            k -= 1
+        else:
+            break
+    return ''.join(t['surf'] for t in tokens[k:i])
+
+
+_TEMPORAL_LIMITERS = {'時', '際', 'とき', '後', '前', '時点', '直後', '直前', '間', '場合', '状態'}
+
+
+def _temporal_limiter_start(tokens, zenshou_idx):
+    """「…時の（Nの）前記X」型：時点・場合を表す名詞＋「の」が前記Xの前にあれば、
+    その時点名詞を含む名詞句の開始トークン位置を返す（なければ None）。
+
+    前記Xは先行詞を一意に選ぶので、「発酵開始時の前記温度」のように時点で再び
+    限定することはできない。時点名詞と前記Xの間は「名詞＋の」の連鎖だけを許し、
+    動詞・読点・助詞（の以外）を挟む場合は別の節なので対象外とする。
+    動詞連体形が直前にある形・受身節＋時間名詞は既存の検出が受け持つ。
+    """
+    i = zenshou_idx
+    if i < 2 or tokens[i - 1]['surf'] != 'の':
+        return None, None
+    k = i - 1
+    found = None
+    while k > 0:
+        t = tokens[k - 1]
+        if t['surf'] in _TEMPORAL_LIMITERS and k < len(tokens) and tokens[k]['surf'] == 'の':
+            found = k - 1
+        if t['pos'] in _GENITIVE_CHAIN_POS or (t['surf'] == 'の' and t['pos'] == '助詞'):
+            k -= 1
+        else:
+            break
+    if found is None:
+        return None, None
+    # 時点名詞を含む名詞句の始点（連鎖の左端）
+    start = found
+    while start > 0 and (tokens[start - 1]['pos'] in _GENITIVE_CHAIN_POS):
+        start -= 1
+    return start, found
+
+
+def _temporal_limiter_warning(num, surf, noun, mod_text, when):
+    if len(mod_text) > 30:
+        mod_text = '…' + mod_text[-30:]
+    return {
+        'claim': num, 'level': 'warning',
+        'word': surf, 'noun': noun,
+        'msg': (f"請求項{num}：「{mod_text}{surf}{noun}」は、導入済みの「{noun}」を"
+                f"「{surf}」で指したうえで、時点・場合を表す語で再び限定しています。"
+                f"「{surf}{noun}」は先行詞を一意に選ぶので、「{noun}」を時点で絞り込むことは"
+                f"できず、時点ごとの別の値を指すように読めてしまいます。"
+                f"次のいずれかへの書き換えを検討してください："
+                f"（１）先行詞側で時点を含めて導入する"
+                f"（「{when}の{noun}を測定する〜部」のように、時点付きの{noun}として先に名付け、"
+                f"以降は「{surf}{noun}」で受ける）、"
+                f"（２）時点ごとの値が別々に必要なら、{noun}を別名で導入し分ける"
+                f"（例：「第１{noun}」「第２{noun}」）、"
+                f"（３）時点を条件として切り出す（「{when}、〜する場合に、{surf}{noun}が…」）。"),
+    }
+
+
+def _plural_intro_warning(num, surf, noun, quant='複数', gen=''):
+    """早いものがち戦略：群（複数のN）が先行しているのに裸の「前記N」で照応した場合の警告。
+
+    gen: 前記Nの直前の「Aの」（例「第１領域の」）。群の一部を「Aの」で選ぼうとしている
+         場合、前記は先行詞を選ぶだけで部分集合を作れない旨と書き換え案を足す。
+    """
+    extra = ''
+    if gen:
+        extra = (f"また「{gen}{surf}{noun}」は「{gen.rstrip('の')}」で群の一部を選ぼうとしていますが、"
+                 f"「{surf}」は先行詞を選ぶ語なので、これだけでは部分集合を作れません。"
+                 f"「{surf}{quant}の{noun}のうち{gen.rstrip('の')}に対応するもの」とするか、"
+                 f"先行詞側で「{gen.rstrip('の')}に対応する第１の{noun}」のように個別に導入してください。")
     return {
         'claim': num, 'level': 'warning',
         'word': surf, 'noun': noun,
@@ -268,7 +364,7 @@ def _plural_intro_warning(num, surf, noun, quant='複数'):
                 f"裸の「{surf}{noun}」では群中のどの個体を指すか定まらず唯一性が崩れます。"
                 f"群全体を指すなら「{surf}{quant}の{noun}」、"
                 f"個体を指すなら「{surf}{quant}の{noun}のそれぞれ」「{surf}{quant}の{noun}のうちの少なくとも１つ」、"
-                f"又は先行詞側に固有名称を付与することを検討してください。"),
+                f"又は先行詞側に固有名称を付与することを検討してください。{extra}"),
     }
 
 
@@ -1016,6 +1112,11 @@ def check_zenshou(claims, dep_map):
             quant = None
             if t['surf'] in _ZENSHOU_WORDS and t['surf'] not in _TOUGAI_WORDS:
                 quant = _quant_prefix_before(tokens, i)
+            # 「前記複数のパン生地のそれぞれの前記膨張率」のように、それぞれの直前が
+            # 「名詞＋の」なら、それぞれは後置分配（Nのそれぞれ）で分配先Nが文面に
+            # 明示されている。「それぞれの前記X」の前置型（分配先不明）とは別物なので対象外。
+            if quant and quant in _DISTRIB_QUANT_WORDS and _distrib_has_domain(tokens, i, quant):
+                quant = None
             if quant and quant in _DISTRIB_QUANT_WORDS:
                 issues.append({
                     'claim': num, 'level': 'warning',
@@ -1140,6 +1241,13 @@ def check_zenshou(claims, dep_map):
                         if _mod_start is not None:
                             mod_text = body[tokens[_mod_start]['start']:tokens[i]['start']]
                             issues.append(_passive_temporal_notice(num, t['surf'], noun, mod_text))
+                        else:
+                            _tl, _te = _temporal_limiter_start(tokens, i)
+                            if _tl is not None:
+                                issues.append(_temporal_limiter_warning(
+                                    num, t['surf'], noun,
+                                    body[tokens[_tl]['start']:tokens[i]['start']],
+                                body[tokens[_tl]['start']:tokens[_te + 1]['start']]))
             else:
                 # 前記・上記
                 # まず同一請求項の前方で見つかれば常にOK
@@ -1216,7 +1324,8 @@ def check_zenshou(claims, dep_map):
                                 and (num, noun) not in _plural_intro_seen):
                             _plural_intro_seen.add((num, noun))
                             issues.append(_plural_intro_warning(
-                                num, t['surf'], noun, plural_intro_words.get(noun, '複数')))
+                                num, t['surf'], noun, plural_intro_words.get(noun, '複数'),
+                                _genitive_before(tokens, i)))
                         # 後付け修飾節：先行詞が既に一意なのに直前の連体修飾節
                         # （「前記Aが〜した前記B」「出力された前記B」等、主語の
                         # 有無・時制を問わない）で絞り込もうとしている。
@@ -1235,6 +1344,13 @@ def check_zenshou(claims, dep_map):
                                 if _mod_start is not None:
                                     mod_text = body[tokens[_mod_start]['start']:tokens[i]['start']]
                                     issues.append(_passive_temporal_notice(num, t['surf'], noun, mod_text))
+                                else:
+                                    _tl, _te = _temporal_limiter_start(tokens, i)
+                                    if _tl is not None:
+                                        issues.append(_temporal_limiter_warning(
+                                            num, t['surf'], noun,
+                                            body[tokens[_tl]['start']:tokens[i]['start']],
+                                body[tokens[_tl]['start']:tokens[_te + 1]['start']]))
                     continue
                 if len(direct_parents) <= 1:
                     # 単項従属または独立：全祖先を結合してチェック
@@ -1284,7 +1400,8 @@ def check_zenshou(claims, dep_map):
                     if (num, noun) not in _plural_intro_seen:
                         _plural_intro_seen.add((num, noun))
                         issues.append(_plural_intro_warning(
-                                num, t['surf'], noun, plural_intro_words.get(noun, '複数')))
+                                num, t['surf'], noun, plural_intro_words.get(noun, '複数'),
+                                _genitive_before(tokens, i)))
                     suppressed = True
 
                 # 「前記各X」: 「各」は前記と違い先行詞（談話参照点）を要求しない
@@ -1459,7 +1576,8 @@ def check_zenshou(claims, dep_map):
                         and (num, noun) not in _plural_intro_seen):
                     _plural_intro_seen.add((num, noun))
                     issues.append(_plural_intro_warning(
-                                num, t['surf'], noun, plural_intro_words.get(noun, '複数')))
+                                num, t['surf'], noun, plural_intro_words.get(noun, '複数'),
+                                _genitive_before(tokens, i)))
                 # 後付け修飾節：先行詞が既に一意なのに直前の連体修飾節
                 # （「前記Aが〜した前記B」「出力された前記B」等、主語の
                 # 有無・時制を問わない）で絞り込もうとしている。
@@ -1478,6 +1596,13 @@ def check_zenshou(claims, dep_map):
                         if _mod_start is not None:
                             mod_text = body[tokens[_mod_start]['start']:tokens[i]['start']]
                             issues.append(_passive_temporal_notice(num, t['surf'], noun, mod_text))
+                        else:
+                            _tl, _te = _temporal_limiter_start(tokens, i)
+                            if _tl is not None:
+                                issues.append(_temporal_limiter_warning(
+                                    num, t['surf'], noun,
+                                    body[tokens[_tl]['start']:tokens[i]['start']],
+                                body[tokens[_tl]['start']:tokens[_te + 1]['start']]))
     return issues
 
 

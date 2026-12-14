@@ -71,3 +71,34 @@ def test_distrib_quant_prefix_points_out_ambiguity_only(phrase):
     assert any('何を一つずつ指しているか' in m for m in msgs), phrase
     # 旧版のような単一の書き換え先の断定（「のように後置してください」等）は含めない
     assert not any('後置してください' in m for m in msgs), phrase
+
+
+@pytest.mark.parametrize('phrase', [
+    '前記複数の端末のそれぞれの前記通知先',   # 後置分配（Nのそれぞれの）は分配先が明示済み
+    '前記端末のそれぞれの前記通知先',
+])
+def test_postposed_distrib_not_flagged(phrase):
+    text = '複数の端末を管理する管理部と、{}を通知する通知部とを備える、装置。'.format(phrase)
+    issues = check_zenshou({1: text}, {1: []})
+    assert not [i for i in issues if '何を一つずつ指しているか' in i['msg']]
+
+
+def _msgs(text):
+    return [i['msg'] for i in check_zenshou({1: text}, {1: []})]
+
+
+def test_temporal_limiter_before_zenshou_warns():
+    m = _msgs('パン生地の温度を測定する測定部と、発酵開始時のパン生地の前記温度が閾値を超える場合に警告する警告部とを備える装置。')
+    hit = [x for x in m if '時点・場合を表す語で再び限定' in x]
+    assert len(hit) == 1 and '発酵開始時' in hit[0]
+
+
+def test_temporal_limiter_not_flagged_when_clause_breaks():
+    # 読点で別の節になっている場合は対象外
+    m = _msgs('パン生地の温度を測定する測定部と、発酵開始時に、前記温度が閾値を超える場合に警告する警告部とを備える装置。')
+    assert not [x for x in m if '時点・場合を表す語で再び限定' in x]
+
+
+def test_partial_selection_by_genitive_adds_hint():
+    m = _msgs('複数のセンサを備える検出部と、第１領域の前記センサの出力を取得する取得部とを備える装置。')
+    assert [x for x in m if '部分集合を作れません' in x]
