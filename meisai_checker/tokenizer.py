@@ -940,6 +940,20 @@ def _noun_after_zenshou(tokens, zenshou_idx):
                                 full_span[-1]['end'])
                 return y, tokens[j]['start'], span_y[-1]['end']
 
+    # 「同一の」「同じ」：他要素との同一関係を述べる後付け修飾。名前の一部ではないので
+    # 読み飛ばして後続名詞句を先行詞とし、記述照応詞（修飾あり）として扱う。
+    # これまで noun が空のまま M3 チェック自体がスキップされ、無言で通過していた。
+    _k = None
+    if t1['surf'] == '同一' and j + 1 < n and tokens[j + 1]['surf'] == 'の':
+        _k = j + 2
+    elif t1['surf'] == '同じ' and t1['pos'] == '連体詞':
+        _k = j + 1
+    if _k is not None and _k < n and _is_noun_tok(tokens[_k]) and not _is_fugo_tok(tokens[_k]):
+        _span = _noun_span(tokens, _k)
+        _y = _span_to_str(_span)
+        if len(_y) >= 2:
+            return _y, _span[0]['start'], _span[-1]['end']
+
     # 形状詞修飾パターン
     # 弁別基準: 助動詞「な（だ連体形）」の有無
     #   形状詞 + な(助動詞-ダ/連体形) + 名詞 → 記述照応詞（「新たな〜」型）

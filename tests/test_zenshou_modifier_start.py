@@ -66,3 +66,22 @@ def test_ordinal_value():
     from meisai_checker.patent.anaphora import _ordinal_value
     assert [_ordinal_value(x) for x in ("１", "1", "一", "十", "十二", "二十", "２０", "第")] \
         == [1, 1, 1, 10, 12, 20, 20, None]
+
+
+@pytest.mark.parametrize("mod", ["同一の", "同じ"])
+def test_douitsu_onaji_after_bare_antecedent_is_retighten(mod):
+    """「前記同一の/同じN」は名詞句が空になりM3が無言でスキップされていた。"""
+    iss = _m3(f"時間区間における波形を取得する取得部と、前記{mod}時間区間における波形を比較する比較部と、を備える装置。")
+    assert [i["level"] for i in iss] == ["warning"]
+    assert "再絞り込み禁止" in iss[0]["msg"]
+    assert "見つかりません" not in iss[0]["msg"]
+
+
+def test_douitsu_with_douitsu_antecedent_is_info():
+    iss = _m3("同一の時間区間における波形を取得する取得部と、前記同一の時間区間における波形を比較する比較部と、を備える装置。")
+    assert [i["level"] for i in iss] == ["info"]
+    assert "記述照応詞" in iss[0]["msg"]
+
+
+def test_bare_zenshou_with_douitsu_antecedent_ok():
+    assert _m3("同一の時間区間における波形を取得する取得部と、前記時間区間における波形を比較する比較部と、を備える装置。") == []
