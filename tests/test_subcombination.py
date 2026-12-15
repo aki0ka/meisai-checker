@@ -498,3 +498,24 @@ class TestCheckPurposeOnly:
         kinds = {2: KIND_SINGLE_DEP}
         issues = check_purpose_only(claims, kinds)
         assert issues == []
+
+
+# ── 改行後の字下げ（全角空白）が「と、」直後の名詞判定を妨げる誤検知 ──
+
+_INDENT_CLAIM = (
+    "携帯型のトレイと、\n"
+    "　発酵槽及び前記トレイと{w}可能に接続された焼成炉と、を備え、\n"
+    "　前記焼成炉は、発酵情報を送信する焼成制御部を備え、\n"
+    "　前記トレイは、前記発酵情報を表示する状態表示部を備える、\n"
+    "　パン製造システム。"
+)
+
+
+@pytest.mark.parametrize("w", ["通信", "連携", "搬送"])
+def test_indent_after_to_comma_keeps_element(w):
+    """「トレイと、」の次行が全角空白で始まっても「トレイ」を構成要素に含める。"""
+    from meisai_checker.patent.subcombination import (
+        check_other_device_internals, extract_combination_elements)
+    body = _INDENT_CLAIM.format(w=w)
+    assert "トレイ" in extract_combination_elements(body)
+    assert check_other_device_internals({1: body}, {1: "independent"}) == []

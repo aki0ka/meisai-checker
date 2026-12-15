@@ -220,6 +220,10 @@ def _find_all_combo_positions(toks: list[dict]) -> list[int]:
 # 公開 API
 # ══════════════════════════════════════════════════════════
 
+# 「と」の直後で読み飛ばすトークン（読点・改行後の字下げ等の空白）
+_SKIP_AFTER_TO = frozenset({'、', ',', '，', '\u3000', ' ', '\n', '\t'})
+
+
 def extract_combination_elements(parent_text: str) -> list[str]:
     """親クレームから「内部構成」のコンビネーション要素（主名詞）を抽出する。
 
@@ -267,14 +271,14 @@ def extract_combination_elements(parent_text: str) -> list[str]:
                 # 外部構成の「と」はスキップ
                 if _is_external_connector(toks, i):
                     seg_start = i + 1
-                    while seg_start < preamble_end and toks[seg_start]['surf'] in ('、', ','):
+                    while seg_start < preamble_end and toks[seg_start]['surf'] in _SKIP_AFTER_TO:
                         seg_start += 1
                     i = seg_start
                     continue
 
                 # 「と」の直後（読点スキップ後）を確認
                 j = i + 1
-                while j < preamble_end and toks[j]['surf'] in ('、', ',', '，'):
+                while j < preamble_end and toks[j]['surf'] in _SKIP_AFTER_TO:
                     j += 1
 
                 if j < preamble_end:
