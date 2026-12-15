@@ -124,6 +124,25 @@ def _strip_header_memo(raw_body):
     return raw_body[nl + 1:], first_line.strip()
 
 
+_WS_CLASS = r'[\s\u3000]'
+_ASCII_WORD = r'[A-Za-z0-9]'
+# 英数字どうしの間の空白（語の区切り）
+_WS_BETWEEN_ASCII = re.compile(rf'(?<={_ASCII_WORD}){_WS_CLASS}+(?={_ASCII_WORD})')
+# 上記以外の空白（日本語どうし・日本語と英数字の間）
+_WS_OTHER = re.compile(rf'(?<!{_ASCII_WORD}){_WS_CLASS}+|{_WS_CLASS}+(?!{_ASCII_WORD})')
+
+
+def collapse_claim_whitespace(body):
+    """請求項本文の改行・字下げ・空白を取り除き、連結した一文にする。
+
+    クレームの改行や字下げは読みやすさのためだけにあり、意味を持たない。
+    全角空白はトークンとして残り名詞句の隣接判定を壊すため、解析前に除く。
+    英数字どうしの間だけは語の区切りとして半角空白1個に畳む。
+    """
+    body = _WS_BETWEEN_ASCII.sub(' ', body)
+    return _WS_OTHER.sub('', body)
+
+
 def parse_claims(text, _memo_issues=None):
     """請求項テキストを番号→本文の辞書に分解する。
     最大番号の請求項は「。」で終端し、それ以降のノイズ（詳細な説明等）を除去する。
@@ -143,7 +162,7 @@ def parse_claims(text, _memo_issues=None):
                 'msg': (f"請求項{num}：【請求項{num}】の直後（改行前の禁止位置）に"
                         f"記載されていた「{memo}」を除去して解析しました。"),
             })
-        body = raw_body.strip()
+        body = collapse_claim_whitespace(raw_body.strip())
         # 最初の「。」で切り捨て（それ以降は次請求項との間のノイズ）
         kuten = body.find('。')
         if kuten >= 0:
@@ -153,7 +172,7 @@ def parse_claims(text, _memo_issues=None):
         for m in re.finditer(
                 r'^\s*(\d+)\.\s+(.*?)(?=^\s*\d+\.\s|\Z)',
                 text, re.MULTILINE | re.DOTALL):
-            body = m.group(2).strip()
+            body = collapse_claim_whitespace(m.group(2).strip())
             kuten = body.find('。')
             if kuten >= 0:
                 body = body[:kuten + 1]

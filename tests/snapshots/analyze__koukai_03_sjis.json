@@ -7,7 +7,7 @@
       "is_error": false,
       "kind": "独立",
       "num": 1,
-      "preview": "第１光源からの光を透過させて、直線偏光の第１偏光面を磁場の強度に応じて回転させる第１媒体と、 第２光源からの光を透過させて、直線偏光の第２偏光面を磁場の強度に応"
+      "preview": "第１光源からの光を透過させて、直線偏光の第１偏光面を磁場の強度に応じて回転させる第１媒体と、第２光源からの光を透過させて、直線偏光の第２偏光面を磁場の強度に応じ"
     },
     {
       "deps": [
@@ -17,7 +17,7 @@
       "is_error": false,
       "kind": "単項従属",
       "num": 2,
-      "preview": "前記第１媒体の数は、複数であり、 前記第３検出部の数は、前記第１媒体の数よりも少ない ことを特徴とする請求項１に記載の磁場計測装置。"
+      "preview": "前記第１媒体の数は、複数であり、前記第３検出部の数は、前記第１媒体の数よりも少ないことを特徴とする請求項１に記載の磁場計測装置。"
     },
     {
       "deps": [
@@ -27,7 +27,7 @@
       "is_error": false,
       "kind": "単項従属",
       "num": 3,
-      "preview": "前記第１光源からの光は、分岐して複数の前記第１媒体をそれぞれ透過し、 前記第３検出部は、分岐する前の前記光の光路に対応して設けられる ことを特徴とする請求項２に"
+      "preview": "前記第１光源からの光は、分岐して複数の前記第１媒体をそれぞれ透過し、前記第３検出部は、分岐する前の前記光の光路に対応して設けられることを特徴とする請求項２に記載"
     },
     {
       "deps": [
@@ -38,7 +38,7 @@
       "is_error": false,
       "kind": "マルチクレーム",
       "num": 4,
-      "preview": "前記計測部は、前記差を計測対象から生じる磁場として計測し、 前記第１媒体は、前記第２媒体よりも前記計測対象の近くに配置され、 前記第２媒体の数は、前記第１媒体の"
+      "preview": "前記計測部は、前記差を計測対象から生じる磁場として計測し、前記第１媒体は、前記第２媒体よりも前記計測対象の近くに配置され、前記第２媒体の数は、前記第１媒体の数よ"
     },
     {
       "deps": [
@@ -50,7 +50,7 @@
       "is_error": true,
       "kind": "マルチマルチ",
       "num": 5,
-      "preview": "前記第２媒体の数は、複数であり、 前記第４検出部の数は、前記第２媒体の数よりも少ない ことを特徴とする請求項２から４のいずれか１項に記載の磁場計測装置。"
+      "preview": "前記第２媒体の数は、複数であり、前記第４検出部の数は、前記第２媒体の数よりも少ないことを特徴とする請求項２から４のいずれか１項に記載の磁場計測装置。"
     },
     {
       "deps": [
@@ -60,7 +60,7 @@
       "is_error": false,
       "kind": "単項従属",
       "num": 6,
-      "preview": "前記第２光源からの光は、分岐して複数の前記第２媒体をそれぞれ透過し、 前記第４検出部は、分岐する前の前記光の光路に対応して設けられる ことを特徴とする請求項５に"
+      "preview": "前記第２光源からの光は、分岐して複数の前記第２媒体をそれぞれ透過し、前記第４検出部は、分岐する前の前記光の光路に対応して設けられることを特徴とする請求項５に記載"
     }
   ],
   "element_table": [
@@ -1017,7 +1017,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 371,
+          "pos": 347,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1033,7 +1033,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 109,
+          "pos": 103,
           "uniqueness_warning": false,
           "verb_modified": true,
           "word": "前記"
@@ -1042,7 +1042,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 149,
+          "pos": 140,
           "uniqueness_warning": false,
           "verb_modified": true,
           "word": "前記"
@@ -1051,7 +1051,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 201,
+          "pos": 189,
           "uniqueness_warning": false,
           "verb_modified": true,
           "word": "前記"
@@ -1060,7 +1060,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 251,
+          "pos": 236,
           "uniqueness_warning": false,
           "verb_modified": true,
           "word": "前記"
@@ -1076,7 +1076,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 116,
+          "pos": 110,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1092,7 +1092,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 192,
+          "pos": 180,
           "uniqueness_warning": false,
           "verb_modified": true,
           "word": "前記"
@@ -1117,7 +1117,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 98,
+          "pos": 92,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1126,7 +1126,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 178,
+          "pos": 166,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1135,7 +1135,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 415,
+          "pos": 391,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1153,7 +1153,7 @@
           "claim": 2,
           "error": false,
           "first_claim": 1,
-          "pos": 30,
+          "pos": 27,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1171,7 +1171,7 @@
           "claim": 4,
           "error": false,
           "first_claim": 1,
-          "pos": 32,
+          "pos": 29,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1180,7 +1180,7 @@
           "claim": 4,
           "error": false,
           "first_claim": 1,
-          "pos": 77,
+          "pos": 71,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1196,7 +1196,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 295,
+          "pos": 277,
           "uniqueness_warning": false,
           "verb_modified": true,
           "word": "前記"
@@ -1205,7 +1205,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 388,
+          "pos": 364,
           "uniqueness_warning": false,
           "verb_modified": true,
           "word": "前記"
@@ -1221,7 +1221,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 156,
+          "pos": 147,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1237,7 +1237,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 242,
+          "pos": 227,
           "uniqueness_warning": false,
           "verb_modified": true,
           "word": "前記"
@@ -1262,7 +1262,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 138,
+          "pos": 129,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1271,7 +1271,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 228,
+          "pos": 213,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1280,7 +1280,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 428,
+          "pos": 404,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1289,7 +1289,7 @@
           "claim": 4,
           "error": false,
           "first_claim": 1,
-          "pos": 40,
+          "pos": 37,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1298,7 +1298,7 @@
           "claim": 4,
           "error": false,
           "first_claim": 1,
-          "pos": 67,
+          "pos": 61,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1316,7 +1316,7 @@
           "claim": 5,
           "error": false,
           "first_claim": 1,
-          "pos": 30,
+          "pos": 27,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1341,7 +1341,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 344,
+          "pos": 323,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1350,7 +1350,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 398,
+          "pos": 374,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1366,7 +1366,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 278,
+          "pos": 260,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1375,7 +1375,7 @@
           "claim": 2,
           "error": false,
           "first_claim": 1,
-          "pos": 19,
+          "pos": 16,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1384,7 +1384,7 @@
           "claim": 3,
           "error": false,
           "first_claim": 1,
-          "pos": 37,
+          "pos": 34,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1400,7 +1400,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 327,
+          "pos": 306,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1409,7 +1409,7 @@
           "claim": 5,
           "error": false,
           "first_claim": 1,
-          "pos": 19,
+          "pos": 16,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1418,7 +1418,7 @@
           "claim": 6,
           "error": false,
           "first_claim": 1,
-          "pos": 37,
+          "pos": 34,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1434,7 +1434,7 @@
           "claim": 4,
           "error": false,
           "first_claim": 4,
-          "pos": 49,
+          "pos": 46,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -1461,175 +1461,175 @@
   "ref_hits": [
     {
       "claim": 1,
-      "context": "させる第２媒体と、   前記第１媒体を透過した前記直線偏光の",
-      "end_pos": 104,
+      "context": "て回転させる第２媒体と、前記第１媒体を透過した前記直線偏光の",
+      "end_pos": 98,
       "noun": "第１媒体",
-      "pos": 98,
+      "pos": 92,
       "word": "前記"
     },
     {
       "claim": 1,
-      "context": " 前記第１媒体を透過した前記直線偏光の前記第１偏光面を検出す",
-      "end_pos": 115,
+      "context": "、前記第１媒体を透過した前記直線偏光の前記第１偏光面を検出す",
+      "end_pos": 109,
       "noun": "直線偏光",
-      "pos": 109,
+      "pos": 103,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "を透過した前記直線偏光の前記第１偏光面を検出する第１検出部と、",
-      "end_pos": 123,
+      "end_pos": 117,
       "noun": "第１偏光面",
-      "pos": 116,
+      "pos": 110,
       "word": "前記"
     },
     {
       "claim": 1,
-      "context": "する第１検出部と、   前記第２媒体を透過した前記直線偏光の",
-      "end_pos": 144,
+      "context": "を検出する第１検出部と、前記第２媒体を透過した前記直線偏光の",
+      "end_pos": 135,
       "noun": "第２媒体",
-      "pos": 138,
+      "pos": 129,
       "word": "前記"
     },
     {
       "claim": 1,
-      "context": " 前記第２媒体を透過した前記直線偏光の前記第２偏光面を検出す",
-      "end_pos": 155,
+      "context": "、前記第２媒体を透過した前記直線偏光の前記第２偏光面を検出す",
+      "end_pos": 146,
       "noun": "直線偏光",
-      "pos": 149,
+      "pos": 140,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "を透過した前記直線偏光の前記第２偏光面を検出する第２検出部と、",
-      "end_pos": 163,
+      "end_pos": 154,
       "noun": "第２偏光面",
-      "pos": 156,
+      "pos": 147,
       "word": "前記"
     },
     {
       "claim": 1,
-      "context": "する第２検出部と、   前記第１媒体を透過していない前記第１",
-      "end_pos": 184,
+      "context": "を検出する第２検出部と、前記第１媒体を透過していない前記第１",
+      "end_pos": 172,
       "noun": "第１媒体",
-      "pos": 178,
+      "pos": 166,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "第１媒体を透過していない前記第１光源からの前記直線偏光の第３",
-      "end_pos": 198,
+      "end_pos": 186,
       "noun": "第１光源",
-      "pos": 192,
+      "pos": 180,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "いない前記第１光源からの前記直線偏光の第３偏光面を検出する第",
-      "end_pos": 207,
+      "end_pos": 195,
       "noun": "直線偏光",
-      "pos": 201,
+      "pos": 189,
       "word": "前記"
     },
     {
       "claim": 1,
-      "context": "する第３検出部と、   前記第２媒体を透過していない前記第２",
-      "end_pos": 234,
+      "context": "を検出する第３検出部と、前記第２媒体を透過していない前記第２",
+      "end_pos": 219,
       "noun": "第２媒体",
-      "pos": 228,
+      "pos": 213,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "第２媒体を透過していない前記第２光源からの前記直線偏光の第４",
-      "end_pos": 248,
+      "end_pos": 233,
       "noun": "第２光源",
-      "pos": 242,
+      "pos": 227,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "いない前記第２光源からの前記直線偏光の第４偏光面を検出する第",
-      "end_pos": 257,
+      "end_pos": 242,
       "noun": "直線偏光",
-      "pos": 251,
+      "pos": 236,
       "word": "前記"
     },
     {
       "claim": 1,
-      "context": "する第４検出部と、   前記第３検出部の検出結果を用いて、前記",
-      "end_pos": 285,
+      "context": "を検出する第４検出部と、前記第３検出部の検出結果を用いて、前記",
+      "end_pos": 267,
       "noun": "第３検出部",
-      "pos": 278,
+      "pos": 260,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "出部の検出結果を用いて、前記第１検出部の検出結果から光学ノイズ",
-      "end_pos": 302,
+      "end_pos": 284,
       "noun": "第１検出部",
-      "pos": 295,
+      "pos": 277,
       "word": "前記"
     },
     {
       "claim": 1,
-      "context": "除去するとともに、   前記第４検出部の検出結果を用いて、前記",
-      "end_pos": 334,
+      "context": "イズを除去するとともに、前記第４検出部の検出結果を用いて、前記",
+      "end_pos": 313,
       "noun": "第４検出部",
-      "pos": 327,
+      "pos": 306,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "出部の検出結果を用いて、前記第２検出部の検出結果から光学ノイズ",
-      "end_pos": 351,
+      "end_pos": 330,
       "noun": "第２検出部",
-      "pos": 344,
+      "pos": 323,
       "word": "前記"
     },
     {
       "claim": 1,
-      "context": "学ノイズを除去し、   前記光学ノイズがそれぞれ除去された前記",
-      "end_pos": 378,
+      "context": "から光学ノイズを除去し、前記光学ノイズがそれぞれ除去された前記",
+      "end_pos": 354,
       "noun": "光学ノイズ",
-      "pos": 371,
+      "pos": 347,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "イズがそれぞれ除去された前記第１検出部および前記第２検出部の検",
-      "end_pos": 395,
+      "end_pos": 371,
       "noun": "第１検出部",
-      "pos": 388,
+      "pos": 364,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "れた前記第１検出部および前記第２検出部の検出結果を用いて、前記",
-      "end_pos": 405,
+      "end_pos": 381,
       "noun": "第２検出部",
-      "pos": 398,
+      "pos": 374,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "出部の検出結果を用いて、前記第１媒体における磁場と前記第２媒",
-      "end_pos": 421,
+      "end_pos": 397,
       "noun": "第１媒体",
-      "pos": 415,
+      "pos": 391,
       "word": "前記"
     },
     {
       "claim": 1,
       "context": "記第１媒体における磁場と前記第２媒体における磁場との差を計測",
-      "end_pos": 434,
+      "end_pos": 410,
       "noun": "第２媒体",
-      "pos": 428,
+      "pos": 404,
       "word": "前記"
     },
     {
       "claim": 2,
-      "context": "前記第１媒体の数は、複数であり、  ",
+      "context": "前記第１媒体の数は、複数であり、前記",
       "end_pos": 6,
       "noun": "第１媒体",
       "pos": 0,
@@ -1637,18 +1637,18 @@
     },
     {
       "claim": 2,
-      "context": "数は、複数であり、   前記第３検出部の数は、前記第１媒体の数",
-      "end_pos": 26,
+      "context": "媒体の数は、複数であり、前記第３検出部の数は、前記第１媒体の数",
+      "end_pos": 23,
       "noun": "第３検出部",
-      "pos": 19,
+      "pos": 16,
       "word": "前記"
     },
     {
       "claim": 2,
-      "context": " 前記第３検出部の数は、前記第１媒体の数よりも少ない   こ",
-      "end_pos": 36,
+      "context": "、前記第３検出部の数は、前記第１媒体の数よりも少ないことを特",
+      "end_pos": 33,
       "noun": "第１媒体",
-      "pos": 30,
+      "pos": 27,
       "word": "前記"
     },
     {
@@ -1661,7 +1661,7 @@
     },
     {
       "claim": 3,
-      "context": "らの光は、分岐して複数の前記第１媒体をそれぞれ透過し、   ",
+      "context": "らの光は、分岐して複数の前記第１媒体をそれぞれ透過し、前記第",
       "end_pos": 25,
       "noun": "第１媒体",
       "pos": 19,
@@ -1669,10 +1669,10 @@
     },
     {
       "claim": 3,
-      "context": "をそれぞれ透過し、   前記第３検出部は、分岐する前の前記光の",
-      "end_pos": 44,
+      "context": "１媒体をそれぞれ透過し、前記第３検出部は、分岐する前の前記光の",
+      "end_pos": 41,
       "noun": "第３検出部",
-      "pos": 37,
+      "pos": 34,
       "word": "前記"
     },
     {
@@ -1685,47 +1685,47 @@
     },
     {
       "claim": 4,
-      "context": "磁場として計測し、   前記第１媒体は、前記第２媒体よりも前",
-      "end_pos": 38,
+      "context": "生じる磁場として計測し、前記第１媒体は、前記第２媒体よりも前",
+      "end_pos": 35,
       "noun": "第１媒体",
-      "pos": 32,
+      "pos": 29,
       "word": "前記"
     },
     {
       "claim": 4,
-      "context": "、   前記第１媒体は、前記第２媒体よりも前記計測対象の近く",
-      "end_pos": 46,
+      "context": "計測し、前記第１媒体は、前記第２媒体よりも前記計測対象の近く",
+      "end_pos": 43,
       "noun": "第２媒体",
-      "pos": 40,
+      "pos": 37,
       "word": "前記"
     },
     {
       "claim": 4,
-      "context": "体は、前記第２媒体よりも前記計測対象の近くに配置され、   ",
-      "end_pos": 55,
+      "context": "体は、前記第２媒体よりも前記計測対象の近くに配置され、前記第",
+      "end_pos": 52,
       "noun": "計測対象",
-      "pos": 49,
+      "pos": 46,
       "word": "前記"
     },
     {
       "claim": 4,
-      "context": "の近くに配置され、   前記第２媒体の数は、前記第１媒体の数",
-      "end_pos": 73,
+      "context": "測対象の近くに配置され、前記第２媒体の数は、前記第１媒体の数",
+      "end_pos": 67,
       "noun": "第２媒体",
-      "pos": 67,
+      "pos": 61,
       "word": "前記"
     },
     {
       "claim": 4,
-      "context": "  前記第２媒体の数は、前記第１媒体の数よりも少ない   こ",
-      "end_pos": 83,
+      "context": "れ、前記第２媒体の数は、前記第１媒体の数よりも少ないことを特",
+      "end_pos": 77,
       "noun": "第１媒体",
-      "pos": 77,
+      "pos": 71,
       "word": "前記"
     },
     {
       "claim": 5,
-      "context": "前記第２媒体の数は、複数であり、  ",
+      "context": "前記第２媒体の数は、複数であり、前記",
       "end_pos": 6,
       "noun": "第２媒体",
       "pos": 0,
@@ -1733,18 +1733,18 @@
     },
     {
       "claim": 5,
-      "context": "数は、複数であり、   前記第４検出部の数は、前記第２媒体の数",
-      "end_pos": 26,
+      "context": "媒体の数は、複数であり、前記第４検出部の数は、前記第２媒体の数",
+      "end_pos": 23,
       "noun": "第４検出部",
-      "pos": 19,
+      "pos": 16,
       "word": "前記"
     },
     {
       "claim": 5,
-      "context": " 前記第４検出部の数は、前記第２媒体の数よりも少ない   こ",
-      "end_pos": 36,
+      "context": "、前記第４検出部の数は、前記第２媒体の数よりも少ないことを特",
+      "end_pos": 33,
       "noun": "第２媒体",
-      "pos": 30,
+      "pos": 27,
       "word": "前記"
     },
     {
@@ -1757,7 +1757,7 @@
     },
     {
       "claim": 6,
-      "context": "らの光は、分岐して複数の前記第２媒体をそれぞれ透過し、   ",
+      "context": "らの光は、分岐して複数の前記第２媒体をそれぞれ透過し、前記第",
       "end_pos": 25,
       "noun": "第２媒体",
       "pos": 19,
@@ -1765,10 +1765,10 @@
     },
     {
       "claim": 6,
-      "context": "をそれぞれ透過し、   前記第４検出部は、分岐する前の前記光の",
-      "end_pos": 44,
+      "context": "２媒体をそれぞれ透過し、前記第４検出部は、分岐する前の前記光の",
+      "end_pos": 41,
       "noun": "第４検出部",
-      "pos": 37,
+      "pos": 34,
       "word": "前記"
     }
   ],

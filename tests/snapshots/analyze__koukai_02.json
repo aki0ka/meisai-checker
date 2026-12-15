@@ -853,7 +853,7 @@
           "claim": 1,
           "error": false,
           "first_claim": 1,
-          "pos": 129,
+          "pos": 126,
           "uniqueness_warning": false,
           "verb_modified": false,
           "word": "前記"
@@ -913,9 +913,9 @@
     {
       "claim": 1,
       "context": "感知器が故障判別すると、前記受信装置は他の煙感知器のサンプリ",
-      "end_pos": 135,
+      "end_pos": 132,
       "noun": "受信装置",
-      "pos": 129,
+      "pos": 126,
       "word": "前記"
     },
     {
