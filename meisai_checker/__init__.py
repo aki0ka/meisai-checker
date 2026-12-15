@@ -14,8 +14,8 @@
 from .preprocessor import DocFormat, NormalizedDoc, normalize, detect_format
 from .analyzer import analyze, build_noun_groups
 
-__version__ = "0.553.0"
-__release_date__ = "2026-12-14"
+__version__ = "0.556.0"
+__release_date__ = "2026-12-15"
 __all__ = [
     "DocFormat",
     "NormalizedDoc",
