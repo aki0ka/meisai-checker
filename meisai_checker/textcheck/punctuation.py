@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import re
 
+from ..tokenizer import _tokenize
+
 
 # ── 5-2: 接続語句リスト（特許ライティングマニュアル 表1 より）
 # 長いもの（複数語）を先に置いて誤マッチを防ぐ
@@ -60,6 +62,21 @@ _CONDITION_PATTERNS = [
     # 〜場合は / 〜場合には（条件）
     (re.compile(r'場合(?:に)?は([^、。\n])'), '「〜場合は」の後に読点が必要'),
 ]
+
+# 「〜場合は」は、直前の区切り（、。または文頭）からの節が用言（動詞・形容詞）を
+# 含まない名詞止め（例：「肯定の場合は許可し」）なら、読点がなくても読み取れる
+# ので指摘しない。用言を含む節（「〜する場合は」）は従来どおり指摘する。
+_CLAUSE_BREAK = '、。'
+
+
+def _is_nominal_baai_clause(body, start):
+    """「場合は」の位置 start までの節が、用言を含まない「Nの」止めなら True。"""
+    if body[start - 1:start] != 'の':
+        return False
+    cut = max(body.rfind(c, 0, start) for c in _CLAUSE_BREAK)
+    clause = body[cut + 1:start]
+    return not any(t['pos'] in ('動詞', '形容詞') for t in _tokenize(clause))
+
 
 _PARA_ID_PAT = re.compile(r'【(\d{4,5})】')
 _HEADING_PAT = re.compile(r'^【[^】\d][^】]*】\s*$')
@@ -117,6 +134,8 @@ def check_punctuation(sections):
         # 5-3: 条件・理由節の後に読点なし
         for pat, note in _CONDITION_PATTERNS:
             for match in pat.finditer(body):
+                if '場合' in note and _is_nominal_baai_clause(body, match.start()):
+                    continue
                 # マッチした語句（節末尾）を含む前後の文脈
                 end_word = body[match.start():match.end() - 1]  # 後続文字を除く
                 snippet = body[max(0, match.start() - 15):match.end() + 15].strip()
