@@ -66,6 +66,7 @@ from .textcheck.conjunction import check_conjunction
 from .textcheck.variant_pairs import check_variant_pairs
 from .textcheck.serial_enum import check_serial_enum
 from .textcheck.sentence_split import check_sentence_split
+from .patent.redefinition import check_redefinition
 from .patent.subcombination import (  # noqa: F401
     check_subcombination,
     check_other_device_internals,
@@ -159,6 +160,7 @@ def analyze(text, _skip_blocks=False, raw_text=None):
         check_subcombination(claims, dep_map, kinds)
         + check_other_device_internals(claims, kinds)
         + check_purpose_only(claims, kinds)
+        + check_redefinition(claims, dep_map)
     )
     m2_issues = check_dependency(claims, dep_map, kinds) + m2b_issues + header_memo_issues
     m3_issues = check_zenshou(claims, dep_map)
