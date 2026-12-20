@@ -20,6 +20,7 @@
 | ID | 関数 | 場所 | 内容 |
 |----|------|------|------|
 | M2 | check_dependency | parser.py | 自己引用・引用先より前に記載（特施規24条の3第4号）・マルチマルチクレーム |
+| M2 | check_redefinition | patent/redefinition.py | 構成要素の重複定義（祖先請求項で「Nと、」「Nを含む」等で導入済みの名詞を従属項が「前記」なしで再導入。補正で並列従属項の要素を独立項に取り込んだ場合に生じる。「Nを得る」の産物は対象外） |
 | M3 | check_zenshou | patent/anaphora.py | 前記・当該の照応詞チェック（MeCab使用） |
 | M4 | check_fugo | patent/fugo.py | 符号・変数記号と要素名の対応 |
 | M5 | check_structure 等 | structure/sections.py 等 | JIS Z 8301準拠・段落番号・句読点・見出し |
@@ -82,6 +83,7 @@ meisai_checker/
     anaphora.py          ← check_zenshou, build_noun_groups
     fugo.py              ← check_fugo, classify_fugo, FUGO_EXCLUDE_LIST 等
     title.py             ← check_title
+    redefinition.py      ← check_redefinition（M2：構成要素の重複定義）
     support.py           ← check_support
     ambiguity.py         ← check_ambiguity（旧 m7_ambiguity.py）
     clarity.py           ← check_vague_range（曖昧表現）, check_nontechnical（非技術的事項）
