@@ -77,3 +77,17 @@ def test_ancestor_claim_internal_duplicate_is_warning():
     assert any(w['claim'] == 2 and w['noun'] == '複数のパン生地' for w in ws)
     # 請求項1自身の「前記複数のパン生地」（その時点では1回しか導入されていない）は警告しない
     assert not any(w['claim'] == 1 and w.get('noun') == '複数のパン生地' for w in ws)
+
+
+def test_verb_modifying_sorezore_is_not_distributive_marker():
+    """名詞の後ろにある「それぞれ」が動詞（予測する）にかかる場合は分配参照ではない。
+    「前記生地温度を再配分後生地温度としてそれぞれ予測する」で、「生地温度」が
+    先行して2箇所裸導入されていれば先行詞重複を警告する。"""
+    text = (
+        '発酵槽内の生地温度に応じた発酵指標を算出する第１算出部と、'
+        '焼成条件を変更する前の生地温度に応じた第１発酵指標を算出する第２算出部と、'
+        '配分基準に従って、前記生地温度を再配分後生地温度としてそれぞれ予測する予測部と、'
+        'を備える、制御装置。'
+    )
+    ws = [w for w in _warnings({1: text}) if w.get('noun') == '生地温度']
+    assert len(ws) == 1

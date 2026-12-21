@@ -523,7 +523,13 @@ def _preceding_clause_disambiguates(tokens, zenshou_idx):
     return any(tokens[j]['surf'] in _ZENSHOU_WORDS for j in range(clause_start, i))
 
 
-_DISTRIB_TAIL_PAT = re.compile(r'^[^、。]{0,15}(それぞれ|各々|おのおの)')
+# 「それぞれ」が名詞に直接かかる場合のみ分配参照とみなす：
+# 「Nがそれぞれ」「Nのそれぞれ」「N及び前記Mのそれぞれ」。
+# 「前記Nを再配分後Nとしてそれぞれ予測する」のように、を・に・として等を挟んで
+# 動詞にかかる「それぞれ」は名詞の分配ではないので対象外。
+_DISTRIB_TAIL_PAT = re.compile(
+    r'^(?:(?:及び|および|並びに|又は|若しくは|と|、)前記[^、。がをにのはもでと]{1,12})*'
+    r'(?:が|は|も|の)?(?:それぞれ|各々|おのおの)')
 
 
 def _followed_by_distributive_marker(body, noun_end_pos):
