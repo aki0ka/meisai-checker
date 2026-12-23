@@ -317,7 +317,18 @@ def test_system_preamble_is_not_internal_component():
     """「…システムに用いられる」前置きのサーバは相手側。内部構成とみなさない。"""
     body = (
         'スマートフォンおよびサーバからなるシステムに用いられる端末装置であって、'
-        '前記サーバは、データベースを有し、送信部を備える、端末装置。'
+        '前記サーバに接続される通信部を備え、'
+        '前記サーバは、データベースを有する、端末装置。'
     )
     issues = check_other_device_internals({1: body}, {1: KIND_INDEPENDENT})
     assert any('「サーバ」' in i['msg'] for i in issues)
+
+
+@pytest.mark.parametrize('body', [
+    # 相手として現れない語（データ・部品）
+    '画像データを記憶する記憶部を備え、前記画像データは、ヘッダ部を有する、情報処理装置。',
+    # システムの請求項では通信相手も構成要素
+    '情報端末と、前記情報端末へ送信する管理装置と、を備え、前記情報端末は、表示部を有する、管理システム。',
+])
+def test_non_counterpart_internals_not_notified(body):
+    assert check_other_device_internals({1: body}, {1: KIND_INDEPENDENT}) == []

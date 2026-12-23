@@ -476,6 +476,18 @@ def _internal_components(body: str) -> list[str]:
     ]
 
 
+# 本体とやり取りする相手（通信・接続・装着の相手）としての現れ方
+_COUNTERPART_TAIL = (
+    r'(?:(?:に|へ|から)[^、。]{0,15}?(?:送信|受信|接続|装着|通信|取り付け)'
+    r'|と[^、。]{0,6}?(?:通信|接続|連携))'
+)
+
+
+def _is_counterpart(body: str, noun: str) -> bool:
+    """noun が本体の通信・接続・装着の相手として書かれているか。"""
+    return re.search(re.escape(noun) + _COUNTERPART_TAIL, body) is not None
+
+
 def check_other_device_internals(
     claims: dict[int, str],
     kinds: dict[int, str],
@@ -495,11 +507,15 @@ def check_other_device_internals(
         main_subj = _extract_main_subject(body)
         if not main_subj or len(main_subj) < 2:
             continue
+        # システムの請求項では通信相手もシステムの構成要素なので対象外
+        if main_subj.endswith('システム'):
+            continue
 
         internal_components = _internal_components(body)
         hits = _find_other_device_internals(body, main_subj, internal_components)
 
-        for other_device in hits:
+        # 相手として現れない語（データ・内部の部品等）は告知しない（見逃しより確実さを優先）
+        for other_device in (h for h in hits if _is_counterpart(body, h)):
             issues.append({
                 'claim': num,
                 'level': 'info',
