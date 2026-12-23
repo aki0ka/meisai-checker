@@ -56,3 +56,6 @@ htmlcov/
 
 # アイコン素材
 assets/
+
+# GUI起動時に生成される画面の写し
+_checker_ui.html
