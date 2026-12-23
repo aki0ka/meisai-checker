@@ -187,6 +187,7 @@ mark.hl-target{background:rgba(56,132,245,.18);color:inherit;border-radius:2px;p
 .lv-info .iss-lv{background:rgba(56,217,245,.12);color:var(--cyan);border:1px solid rgba(56,217,245,.3)}
 .issue-row.lv-ok:not(.active){border-left:3px solid rgba(22,163,74,.3)}
 .lv-ok .iss-lv{background:rgba(22,163,74,.12);color:var(--green);border:1px solid rgba(22,163,74,.3)}
+.hide-warning .issue-row.lv-warning,.hide-style .issue-row.lv-style,.hide-info .issue-row.lv-info{display:none}
 .hide-ok .issue-row.lv-ok{display:none}
 .hide-ok tr.m2-claim-row-ok{display:none}
 .hide-ok tr.m3-row-ok{display:none}
@@ -194,6 +195,12 @@ mark.hl-target{background:rgba(56,132,245,.18);color:inherit;border-radius:2px;p
 .hide-ok tr.fugo-table-row-ok{display:none}
 .hide-ok tr.var-table-row-ok{display:none}
 .hide-ok tr.setsu-row-ok{display:none}
+.lvbar{display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px}
+.lvbar button{background:var(--surface2);border:1px solid var(--border);border-left:none;color:var(--ink);cursor:pointer;font:inherit;padding:2px 7px}
+.lvbar button:first-child{border-left:1px solid var(--border);border-radius:4px 0 0 4px}
+.lvbar button:last-child{border-radius:0 4px 4px 0}
+.lvbar button.off{background:transparent;color:var(--ink3);opacity:.45}
+.lvbar button.edge{border-right:3px solid var(--cyan)}
 .iss-claim{font-family:var(--mono);font-size:10px;color:var(--blue);flex-shrink:0}
 .iss-msg{font-size:11px;color:var(--ink2);line-height:1.5}
 .iss-detail{font-family:var(--mono);font-size:10px;color:var(--ink3);padding-top:2px}
@@ -308,7 +315,7 @@ mark.hl-target{background:rgba(56,132,245,.18);color:inherit;border-radius:2px;p
     <button class="hb hb-off" id="copy-btn" title="結果をMarkdownでコピー" onclick="copyResultsMarkdown()" style="font-size:10px;padding:2px 8px;cursor:pointer;display:none">📋 コピー</button>
     <button class="hb hb-off" id="copy-claims-btn" title="請求項に関するチェック結果のみMarkdownでコピー" onclick="copyResultsMarkdown(true)" style="font-size:10px;padding:2px 8px;cursor:pointer;display:none">📋 クレームのみ</button>
     <button class="hb hb-off" id="download-btn" title="結果をテキストファイルで保存" onclick="downloadResultsTxt()" style="font-size:10px;padding:2px 8px;cursor:pointer;display:none">💾 保存</button>
-    <button class="hb hb-off" id="hide-ok-btn" title="合格（OK）項目を非表示／表示" onclick="toggleHideOk()" style="font-size:10px;padding:2px 8px;cursor:pointer;display:none">OK非表示</button>
+    <div class="lvbar" id="level-bar" title="クリックした段までを表示（右側は非表示）" style="display:none"></div>
     <button class="hb hb-off" id="debug-btn" title="デバッグログ" onclick="toggleDebugPanel()" style="font-size:10px;padding:2px 6px;cursor:pointer">🐛</button>
     <button id="update-btn" onclick="openReleasesPage()" style="display:none;font-size:10px;padding:2px 8px;cursor:pointer;background:#2a6;color:#fff;border:none;border-radius:4px" title="GitHubリリースページを開く">🆕 <span id="update-version"></span></button>
   </div>
@@ -450,7 +457,7 @@ function showInputPanel() {
   document.getElementById('copy-btn').style.display = 'none';
   document.getElementById('copy-claims-btn').style.display = 'none';
   document.getElementById('download-btn').style.display = 'none';
-  document.getElementById('hide-ok-btn').style.display = 'none';
+  document.getElementById('level-bar').style.display = 'none';
   document.getElementById('stats-row').style.display = 'none';
   G.data = null;
 }
@@ -490,12 +497,56 @@ function toggleOnTop() {
   }
 }
 
-function toggleHideOk() {
+// ── 表示レベル：重要な順に並べ、境界より右を隠す（起動中のみ保持） ──
+var LEVELS = [
+  {id:'error',   label:'エラー'},
+  {id:'warning', label:'警告'},
+  {id:'style',   label:'文体'},
+  {id:'info',    label:'情報'},
+  {id:'ok',      label:'OK'},
+];
+var levelCut = LEVELS.length - 1;  // この段までを表示
+function levelShown(id) {
+  return LEVELS.findIndex(function(l){return l.id===id;}) <= levelCut;
+}
+function setLevelCut(i) {
+  levelCut = i;
+  applyLevelFilter();
+}
+function applyLevelFilter() {
   var cont = document.getElementById('tab-contents');
-  var btn  = document.getElementById('hide-ok-btn');
-  if (!cont || !btn) return;
-  var on = cont.classList.toggle('hide-ok');
-  btn.className = 'hb ' + (on ? 'hb-on' : 'hb-off');
+  var bar  = document.getElementById('level-bar');
+  var d = G.data;
+  if (!cont || !bar || !d) return;
+  LEVELS.forEach(function(l) { cont.classList.toggle('hide-'+l.id, !levelShown(l.id)); });
+  var all = ['m2','m3','m4','m5','m6','m7','m8','m9','tc','g1'].reduce(function(a, m) {
+    return a.concat((d.issues[m]||[]).filter(function(i){return i.msg;}));
+  }, []);
+  bar.innerHTML = LEVELS.map(function(l, i) {
+    // OK は表の行が主なので件数を出さない
+    var n = l.id==='ok' ? '' : ' ' + all.filter(function(x){return x.level===l.id;}).length;
+    var cls = (levelShown(l.id)?'':'off') + (i===levelCut && i<LEVELS.length-1 ? ' edge':'');
+    return '<button class="'+cls+'" onclick="setLevelCut('+i+')">'+l.label+n+'</button>';
+  }).join('');
+  TAB_DEFS.forEach(function(def) { updateTabBadge(def, d); });
+}
+// タブの件数は表示中のレベルだけを数える
+function updateTabBadge(def, d) {
+  var tab = document.getElementById('tab-'+def.id);
+  if (!tab) return;
+  var ids = {m23:['m2'], fugo:['m4'], m5:['m5','m8','m9'], buntai:['m7','tc','g1']}[def.id] || [def.id];
+  var list = ids.reduce(function(a, m){return a.concat(d.issues[m]||[]);}, []);
+  function count(lv) {
+    return levelShown(lv) ? list.filter(function(i){return i.level===lv;}).length : 0;
+  }
+  var errs = count('error'), warns = count('warning') + count('style'), infos = count('info');
+  if (def.id === 'm23') {
+    errs += (d.noun_groups||[]).filter(function(g){return g.error;}).length;
+    warns = count('warning'); infos = 0;
+  }
+  var cntCls = errs>0?'cnt err':warns>0?'cnt warn':'cnt info';
+  var cntTxt = errs>0?errs+'E':warns>0?warns+'W':infos>0?infos+'I':'';
+  tab.innerHTML = def.label + (cntTxt?'<span class="'+cntCls+'">'+cntTxt+'</span>':'');
 }
 
 // ── テキストから解析実行 ──
@@ -522,7 +573,7 @@ function runAnalyzeFromText(text) {
     document.getElementById('copy-btn').style.display = '';
     document.getElementById('copy-claims-btn').style.display = '';
     document.getElementById('download-btn').style.display = '';
-    document.getElementById('hide-ok-btn').style.display = '';
+    document.getElementById('level-bar').style.display = '';
   }).catch(function(e) {
     hideLoading();
     alert('APIエラー: ' + e);
@@ -889,35 +940,9 @@ function renderTabs(d) {
   tabBar.innerHTML = ''; tabCon.innerHTML = '';
   TAB_DEFS.forEach(function(def, idx) {
     var issues = d.issues[def.id] || [];
-    var errs, warns;
-    if (def.id === 'm23') {
-      var m2e = (d.issues.m2||[]).filter(function(i){return i.level==='error';}).length;
-      var m3e = (d.noun_groups||[]).filter(function(g){return g.error;}).length;
-      errs  = m2e + m3e;
-      warns = (d.issues.m2||[]).filter(function(i){return i.level==='warning';}).length;
-    } else if (def.id === 'fugo') {
-      errs  = (d.issues.m4||[]).filter(function(i){return i.level==='error';}).length;
-      warns = (d.issues.m4||[]).filter(function(i){return i.level==='warning'||i.level==='style';}).length;
-    } else if (def.id === 'm5') {
-      var m5all = (d.issues.m5||[]).concat(d.issues.m8||[]).concat(d.issues.m9||[]);
-      errs  = m5all.filter(function(i){return i.level==='error';}).length;
-      warns = m5all.filter(function(i){return i.level==='warning'||i.level==='style';}).length;
-    } else if (def.id === 'buntai') {
-      var btall = (d.issues.m7||[]).concat(d.issues.tc||[]).concat(d.issues.g1||[]);
-      errs  = btall.filter(function(i){return i.level==='error';}).length;
-      warns = btall.filter(function(i){return i.level==='warning'||i.level==='style';}).length;
-      infos = btall.filter(function(i){return i.level==='info';}).length;
-    } else {
-      errs  = issues.filter(function(i){return i.level==='error';}).length;
-      warns = issues.filter(function(i){return i.level==='warning'||i.level==='style';}).length;
-    }
-    if(typeof infos==='undefined') infos = issues.filter(function(i){return i.level==='info';}).length;
-    var cntCls = errs>0?'cnt err':warns>0?'cnt warn':infos>0?'cnt info':'cnt';
-    var cntTxt = errs>0?errs+'E':warns>0?warns+'W':infos>0?infos+'I':'';
     var tab = document.createElement('div');
     tab.className = 'tab' + (idx===0?' active':'');
     tab.id = 'tab-'+def.id;
-    tab.innerHTML = def.label + (cntTxt?'<span class="'+cntCls+'">'+cntTxt+'</span>':'');
     tab.onclick = (function(tid){return function(){activateTab(tid);};})(def.id);
     tabBar.appendChild(tab);
     var con = document.createElement('div');
@@ -931,6 +956,7 @@ function renderTabs(d) {
     else                        { con.innerHTML = buildIssueList(issues, def.id); attachIssueEvents(con, d, def.id); }
     tabCon.appendChild(con);
   });
+  applyLevelFilter();
 }
 function activateTab(tid) {
   document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
