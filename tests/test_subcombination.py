@@ -1,31 +1,23 @@
 # -*- coding: utf-8 -*-
-"""M2b/M2c: サブコンビネーション関連明確性違反チェックの単体テスト。
+"""M2b: 他のサブコンビネーションに関する記載の告知の単体テスト。
 
-test_extract_combination_elements:  親クレームからの内部構成要素抽出
-test_check_subcombination:          M2b メインチェック（従属項）
-test_check_other_device_internals:  M2c-A 他装置内部構成記述（独立項）
-test_check_purpose_only:            M2c-C 用途限定のみ（独立項）
+test_extract_combination_elements:  内部構成要素抽出
+test_check_other_device_internals:  他装置内部構成記述（独立項）
+test_check_purpose_only:            用途限定のみ（独立項）
 """
 from __future__ import annotations
 
 import pytest
 
 from meisai_checker.patent.subcombination import (
-    check_subcombination,
     check_other_device_internals,
     check_purpose_only,
     extract_combination_elements,
-    extract_zenshou_nouns,
-    has_selective_limitation,
     noun_matches,
 )
 from meisai_checker.parser import (
     classify_claims,
-    parse_claims,
     parse_dependencies,
-    split_sections,
-    KIND_INDEPENDENT,
-    KIND_SINGLE_DEP,
 )
 
 
@@ -133,22 +125,6 @@ class TestExtractCombinationElements:
 
 
 # ══════════════════════════════════════════════════════════
-# extract_zenshou_nouns のテスト
-# ══════════════════════════════════════════════════════════
-
-class TestExtractZenshouNouns:
-    def test_basic(self):
-        text = '請求項１に記載の装置において、前記圧縮部はハフマン符号化を行う装置。'
-        result = extract_zenshou_nouns(text)
-        assert any('圧縮部' in n for n in result)
-
-    def test_multiple_references(self):
-        text = '請求項１に記載の装置において、前記圧縮部および前記展開部は〜装置。'
-        result = extract_zenshou_nouns(text)
-        assert len(result) >= 2
-
-
-# ══════════════════════════════════════════════════════════
 # noun_matches のテスト
 # ══════════════════════════════════════════════════════════
 
@@ -170,195 +146,6 @@ class TestNounMatches:
     def test_short_ref_no_false_positive(self):
         """2文字未満のref_nounでは末尾マッチを行わない。"""
         assert noun_matches('圧縮部', '部') is False
-
-
-# ══════════════════════════════════════════════════════════
-# has_selective_limitation のテスト
-# ══════════════════════════════════════════════════════════
-
-class TestHasSelectiveLimitation:
-    def test_wa_predicate(self):
-        """「前記Xは〜」→ 限定あり。"""
-        text = '請求項１に記載の装置において、前記圧縮部はハフマン符号化を行う装置。'
-        assert has_selective_limitation(text, ['圧縮部']) is True
-
-    def test_ga_predicate(self):
-        """「前記Xが〜」→ 限定あり。"""
-        text = '請求項１に記載の装置において、前記センサが温度を検出するシステム。'
-        assert has_selective_limitation(text, ['センサ']) is True
-
-    def test_no_predicate(self):
-        """「前記X」が経由参照のみ（述語なし）→ 限定なし。"""
-        text = '前記圧縮部を用いてデータを圧縮する装置。'
-        assert has_selective_limitation(text, ['圧縮部']) is False
-
-
-# ══════════════════════════════════════════════════════════
-# check_subcombination のメインテスト
-# ══════════════════════════════════════════════════════════
-
-class TestCheckSubcombination:
-    """check_subcombination の正例・負例・エッジケース。"""
-
-    # ── 検出すべきケース（warning を出す） ──────────────────
-
-    def test_positive_basic(self):
-        """典型的サブコンビネーション：親にAとB、従属でAのみ限定。"""
-        claims = {
-            1: '圧縮部と展開部とを有するデータ処理装置。',
-            2: '請求項１に記載のデータ処理装置において、前記圧縮部はハフマン符号化を行うデータ処理装置。',
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        assert len(issues) == 1
-        assert issues[0]['claim'] == 2
-        assert issues[0]['level'] == 'warning'
-        assert issues[0]['check'] == 'subcombination'
-        assert '展開部' in issues[0]['msg']
-
-    def test_positive_three_elements_one_limited(self):
-        """3要素中の1つのみを限定するケース → 未言及の2要素が両方 msg に出る。"""
-        claims = {
-            1: 'センサと処理部と出力部とを備えた制御システム。',
-            2: '請求項１に記載の制御システムにおいて、前記センサは温度センサである制御システム。',
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        assert len(issues) == 1
-        # 3要素のうち処理部と出力部の両方が未言及として報告される
-        assert '処理部' in issues[0]['msg']
-        assert '出力部' in issues[0]['msg']
-
-    def test_positive_and_conjunction_parent(self):
-        """「AおよびB」パターンの親クレームで従属クレームがAのみ限定。"""
-        claims = {
-            1: '第一センサおよび第二センサを備えた検知装置。',
-            2: '請求項１に記載の検知装置において、前記第一センサは赤外線センサである検知装置。',
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        assert len(issues) == 1
-
-    # ── 検出しないケース（warning を出さない） ────────────────
-
-    def test_negative_both_referenced(self):
-        """従属クレームでAとBの両方を前記で参照している → warning なし。"""
-        claims = {
-            1: '圧縮部と展開部とを有するデータ処理装置。',
-            2: (
-                '請求項１に記載のデータ処理装置において、'
-                '前記圧縮部はハフマン符号化を行い、'
-                '前記展開部はハフマン復号化を行うデータ処理装置。'
-            ),
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        assert issues == []
-
-    def test_negative_no_nioi_te_form(self):
-        """「において」「であって」がない従属クレームは対象外。"""
-        claims = {
-            1: '圧縮部と展開部とを有するデータ処理装置。',
-            2: '前記圧縮部がハフマン符号化を行う請求項１に記載のデータ処理装置。',
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        # 「において」/「であって」がないので検出しない
-        assert issues == []
-
-    def test_negative_no_zenshou(self):
-        """従属クレームに前記/上記がなければ対象外。"""
-        claims = {
-            1: '圧縮部と展開部とを有するデータ処理装置。',
-            2: '請求項１に記載のデータ処理装置において、ハフマン符号化を行うデータ処理装置。',
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        assert issues == []
-
-    def test_negative_parent_single_element(self):
-        """親クレームの要素が1個のみ（コンビネーションでない）。"""
-        claims = {
-            1: '処理部を有するデータ処理装置。',
-            2: '請求項１に記載のデータ処理装置において、前記処理部はGPUであるデータ処理装置。',
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        assert issues == []
-
-    def test_negative_independent_claim(self):
-        """独立項は対象外。"""
-        claims = {
-            1: '圧縮部と展開部とを有するデータ処理装置。',
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        assert issues == []
-
-    def test_negative_multi_dep_excluded(self):
-        """マルチクレーム（複数請求項への従属）は対象外。"""
-        claims = {
-            1: '圧縮部と展開部とを有するデータ処理装置。',
-            2: 'センサと制御部とを有する検知装置。',
-            3: (
-                '請求項１または２に記載の装置において、'
-                '前記圧縮部はハフマン符号化を行う装置。'
-            ),
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        # マルチクレームは対象外
-        assert all(i['claim'] != 3 for i in issues)
-
-    def test_negative_external_element_not_flagged(self):
-        """外部構成要素（外部サーバーと通信する等）は内部要素として扱われない。"""
-        claims = {
-            1: (
-                '外部サーバーと通信する通信部と、'
-                'データを処理する処理部とを有する装置。'
-            ),
-            2: (
-                '請求項１に記載の装置において、'
-                '前記処理部はGPUである装置。'
-            ),
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        # 外部サーバーは内部構成要素ではないので、
-        # 通信部と処理部の2要素コンビネーションとして検出される可能性あり
-        # ただし外部構成の「と」は除外されるため、
-        # 内部要素「処理部」が単独の場合は警告しない
-        # この検証は実装の動作確認
-        for issue in issues:
-            assert '外部サーバー' not in issue['msg']
-
-    # ── 連鎖従属のエッジケース ──────────────────────────────
-
-    def test_chained_dependency(self):
-        """連鎖従属：請求項3→請求項2→請求項1 の場合。"""
-        claims = {
-            1: '圧縮部と展開部とを有するデータ処理装置。',
-            2: (
-                '請求項１に記載のデータ処理装置において、'
-                '前記圧縮部はハフマン符号化を行い、'
-                '前記展開部はハフマン復号化を行うデータ処理装置。'
-            ),
-            3: (
-                '請求項２に記載のデータ処理装置において、'
-                '前記圧縮部は可逆圧縮を行うデータ処理装置。'
-            ),
-        }
-        claims, dep_map, kinds = _make_inputs(claims)
-        issues = check_subcombination(claims, dep_map, kinds)
-        # 請求項2は両方参照しているのでOK
-        assert all(i['claim'] != 2 for i in issues)
-        # 請求項3は請求項2に従属、請求項2の親はさらに請求項1だが、
-        # 本チェックは直接の親クレームのみを見るので、
-        # 請求項2自体に「圧縮部と展開部」があるかどうかで判断
-        # 請求項2はコンビネーション動詞（を有する）がないので要素抽出不可→警告なし
-        # この挙動を確認
-        for issue in issues:
-            assert issue['check'] == 'subcombination'
 
 
 # ══════════════════════════════════════════════════════════
@@ -387,6 +174,8 @@ class TestCheckOtherDeviceInternals:
         issues = check_other_device_internals(claims, kinds)
         assert len(issues) == 1
         assert issues[0]['check'] == 'subcombination_other_internals'
+        assert issues[0]['level'] == 'info'
+        assert '4.1.2' in issues[0]['msg']
         assert 'サーバ装置B' in issues[0]['msg'] or 'サーバ' in issues[0]['msg']
 
     def test_cloud_server_internals_in_program_claim(self):
@@ -465,6 +254,8 @@ class TestCheckPurposeOnly:
         issues = check_purpose_only(claims, kinds)
         assert len(issues) == 1
         assert issues[0]['check'] == 'subcombination_purpose_only'
+        assert issues[0]['level'] == 'info'
+        assert 'エッジコンピューティング装置G' in issues[0]['msg']
 
     def test_kousei_system_notameno(self):
         """「〜で構成されるシステムのための」→ 検出。"""

@@ -68,13 +68,10 @@ from .textcheck.serial_enum import check_serial_enum
 from .textcheck.sentence_split import check_sentence_split
 from .patent.redefinition import check_redefinition
 from .patent.subcombination import (  # noqa: F401
-    check_subcombination,
     check_other_device_internals,
     check_purpose_only,
     extract_combination_elements,
-    extract_zenshou_nouns,
     noun_matches,
-    has_selective_limitation,
 )
 
 
@@ -157,8 +154,7 @@ def analyze(text, _skip_blocks=False, raw_text=None):
 
     # 各チェック実行
     m2b_issues = (
-        check_subcombination(claims, dep_map, kinds)
-        + check_other_device_internals(claims, kinds)
+        check_other_device_internals(claims, kinds)
         + check_purpose_only(claims, kinds)
         + check_redefinition(claims, dep_map)
     )

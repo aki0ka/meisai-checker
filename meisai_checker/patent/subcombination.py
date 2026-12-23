@@ -1,28 +1,15 @@
 # -*- coding: utf-8 -*-
-"""M2b: サブコンビネーションへの限定による明確性違反チェック（特許法36条6項2号）
+"""M2b: 他のサブコンビネーションに関する記載の告知（info）
 
-従属クレームが親クレームの「コンビネーション（複数要素の組み合わせ）」のうち
-一部の要素だけを「において」形式で限定し、残りの要素に言及しないケースを検出する。
+サブコンビネーション（組み合わされる装置・工程の発明）の請求項に、
+相手側（他のサブコンビネーション）の事項が書かれている箇所を知らせる。
 
-■ 内部構成と外部構成の区別
-  - 内部構成: クレームに記載された装置・方法そのものの構成要素
-              例: 「圧縮部と展開部とを有する装置」→ 圧縮部・展開部が内部構成
-  - 外部構成: クレームの構成要素が連携・接続する外部エンティティ
-              例: 「外部サーバーと通信する手段」→ 外部サーバーは外部構成
+その事項が本体の構造・機能等を特定しなければ、発明の認定上は意味を持たない
+ものと扱われる（審査基準第III部第2章第4節4.1.2）。特定するかどうかは技術常識で
+決まり形式からは判定できないため、断定せず info にとどめる。
 
-  本チェックは内部構成要素のコンビネーションに対するサブセット限定のみを対象とし、
-  外部構成への言及は誤検知防止のため除外する。
-
-■ 検出パターン
-  親クレーム: 「AとBとを有する装置」
-  従属クレーム: 「請求項Nに記載の装置において、前記Aは〜装置。」
-  → BへのB言及なしにAのみを限定 → warning
-
-■ 除外ケース
-  - 従属クレームがAとBの両方を前記で参照している場合
-  - 親クレームに内部コンビネーション要素が1個以下の場合
-  - マルチクレーム（複数請求項への従属）は対象外
-  - 従属クレームが限定述語（は・が＋述語）なしに単に要素を参照している場合
+なお、親請求項の内部構成要素の一部だけを限定する従属項は、この問題ではないので
+対象にしない。
 """
 from __future__ import annotations
 
@@ -57,22 +44,11 @@ _EXTERNAL_VERB_BASES = frozenset({
     '接合', '嵌合', '係合', '当接', '係止',
 })
 
-# 限定述語の助詞（「前記Aは〜」のように述語構造を示す）
-_LIMITING_PARTICLES = frozenset({'は', 'が'})
-
 # 他装置の内部構成を示すサ変動詞語幹（「を保有し」「を搭載し」等）
 # 「を[語幹]し/する」パターンでも内部構成記述として検出する
 _SAHEN_INTERNAL_NOUNS = frozenset({
     '保有', '搭載', '内蔵', '格納', '収容', '収納', '実装', '内包',
 })
-
-# 「において」「であって」が引用句（請求項N に記載の〜）の直後にある
-# 限定形構造かどうかを判定する正規表現
-_CLAIM_LIMIT_RE = re.compile(
-    r'請求項\d+(?:\s*[又或]\s*は\s*\d+)*\s*に記載の.{0,25}(?:において|であって)',
-    re.UNICODE,
-)
-
 
 # ══════════════════════════════════════════════════════════
 # 内部ヘルパー
@@ -324,19 +300,6 @@ def extract_combination_elements(parent_text: str) -> list[str]:
     return unique if len(unique) >= 2 else []
 
 
-def extract_zenshou_nouns(dep_text: str) -> list[str]:
-    """従属クレームから「前記/上記」で参照されている名詞句リストを返す。"""
-    toks = _tokenize(dep_text)
-    nouns: list[str] = []
-    for i, t in enumerate(toks):
-        if t['surf'] not in ('前記', '上記'):
-            continue
-        noun, _, _ = _noun_after_zenshou(toks, i)
-        if noun and len(noun) >= 2:
-            nouns.append(noun)
-    return nouns
-
-
 def noun_matches(combo_elem: str, ref_noun: str) -> bool:
     """コンビネーション要素名と参照名詞が一致するか判定する。
 
@@ -352,40 +315,6 @@ def noun_matches(combo_elem: str, ref_noun: str) -> bool:
         return True
     if len(ref_noun) >= 3 and combo_elem.endswith(ref_noun):
         return True
-    return False
-
-
-def has_selective_limitation(dep_text: str, mentioned_elems: list[str]) -> bool:
-    """従属クレームが mentioned_elems の要素を述語で「限定」しているか判定する。
-
-    「前記Xは、〜」「前記Xが〜」のように助詞「は」「が」が続く場合を
-    「限定」とみなす。単なる「前記X」の経由・使用は限定ではない。
-    """
-    toks = _tokenize(dep_text)
-    n = len(toks)
-
-    for i, t in enumerate(toks):
-        if t['surf'] not in ('前記', '上記'):
-            continue
-        noun, _, noun_end_char = _noun_after_zenshou(toks, i)
-        if not noun:
-            continue
-        if not any(noun_matches(elem, noun) for elem in mentioned_elems):
-            continue
-
-        # 名詞句終端の文字位置以降のトークンを検索
-        j = i + 1
-        while j < n and toks[j]['end'] <= noun_end_char:
-            j += 1
-
-        # 接尾辞・接頭辞はスキップ
-        while j < n and toks[j]['pos'] in ('接尾辞', '接頭辞'):
-            j += 1
-
-        # 「は」「が」が続けば限定述語あり
-        if j < n and toks[j]['surf'] in _LIMITING_PARTICLES:
-            return True
-
     return False
 
 
@@ -522,16 +451,24 @@ def _find_other_device_internals(
     return hits
 
 
+def _ignored_notice(main_subj: str) -> str:
+    """本体を特定しない記載が認定上どう扱われるかの説明文。"""
+    return (
+        f'「{main_subj}」の構造・機能を特定しない場合、'
+        f'発明の認定上は意味を持たないものと扱われます'
+        f'（審査基準第III部第2章第4節4.1.2）。'
+        f'限定を意図するなら、本体側の構成や動作として書いてください。'
+    )
+
+
 def check_other_device_internals(
     claims: dict[int, str],
     kinds: dict[int, str],
 ) -> list[dict[str, Any]]:
-    """M2c-A: 独立項において発明主体以外の装置の内部構成を記述している場合に警告する。
+    """M2c-A: 独立項において発明主体以外の装置の内部構成を記述している場合に知らせる。
 
-    パターンA/D（審査基準第II部第2章第3節4.2）:
-      「前記サーバBは、データベースとクエリ処理部とを有し」のように
-      発明主体でも内部構成要素でもない装置の内部構成が記述されている場合、
-      その記述が発明主体の構造・機能を特定しなければ明確性違反となる。
+    「前記サーバBは、データベースとクエリ処理部とを有し」のように
+    発明主体でも内部構成要素でもない装置の内部構成が記述されている場合が対象。
     """
     issues: list[dict] = []
 
@@ -554,15 +491,13 @@ def check_other_device_internals(
         for other_device in hits:
             issues.append({
                 'claim': num,
-                'level': 'warning',
+                'level': 'info',
                 'check': 'subcombination_other_internals',
                 'msg': (
-                    f'請求項{num}：発明主体「{main_subj}」でも内部構成要素でもない'
-                    f'「{other_device}」の内部構成（を有し/備え）が記述されています。'
-                    f'この記述が「{main_subj}」の構造・機能を特定しない場合、'
-                    f'明確性要件違反となります'
-                    f'（特許法36条6項2号・審査基準第II部第2章第3節4.2）。'
-                    f'条件節・関係節を含む場合は誤検知の可能性があります。'
+                    f'請求項{num}：「{other_device}」（他のサブコンビネーション）の'
+                    f'内部構成についての記載です。'
+                    + _ignored_notice(main_subj)
+                    + '条件節・関係節を含む場合は誤検知の可能性があります。'
                 ),
             })
 
@@ -588,7 +523,7 @@ def check_purpose_only(
     パターンC（審査基準第II部第2章第3節4.2）:
       「スマートフォンとサーバとからなるシステムに用いられる装置」のように
       他のサブコンビネーション群への参照が用途限定にとどまり、
-      発明主体の構造・機能を何ら特定しない場合に警告する。
+      発明主体の構造・機能を何ら特定しない可能性を知らせる。
     """
     issues: list[dict] = []
 
@@ -601,109 +536,13 @@ def check_purpose_only(
             matched = m.group(0)
             issues.append({
                 'claim': num,
-                'level': 'warning',
+                'level': 'info',
                 'check': 'subcombination_purpose_only',
                 'msg': (
-                    f'請求項{num}：「{matched}」は用途限定のみの記載です。'
-                    f'発明主体の構造・機能を何ら特定しない場合、'
-                    f'明確性要件違反となります'
-                    f'（特許法36条6項2号・審査基準第II部第2章第3節4.2）。'
+                    f'請求項{num}：「{matched}」は他のサブコンビネーションを'
+                    f'用途として挙げる記載です。'
+                    + _ignored_notice(_extract_main_subject(body))
                 ),
             })
-
-    return issues
-
-
-# ══════════════════════════════════════════════════════════
-# メインチェック関数
-# ══════════════════════════════════════════════════════════
-
-def check_subcombination(
-    claims: dict[int, str],
-    dep_map: dict[int, list[int]],
-    kinds: dict[int, str],
-) -> list[dict[str, Any]]:
-    """M2b: サブコンビネーションへの限定による明確性違反を検出する。
-
-    Args:
-        claims:  {請求項番号: 本文テキスト}
-        dep_map: {請求項番号: [従属先番号, ...]}
-        kinds:   {請求項番号: 種別文字列}
-
-    Returns:
-        issues のリスト。各要素は dict:
-            claim  : 請求項番号 (int)
-            level  : 'warning'
-            check  : 'subcombination'
-            msg    : メッセージ (str)
-    """
-    issues: list[dict] = []
-
-    for num in sorted(claims.keys()):
-        # 独立項はスキップ
-        if kinds.get(num) == KIND_INDEPENDENT:
-            continue
-
-        # 単項従属のみ対象（マルチクレームは複雑すぎるため除外）
-        deps = dep_map.get(num, [])
-        if len(deps) != 1:
-            continue
-
-        parent_num = deps[0]
-        parent_body = claims.get(parent_num, '')
-        dep_body = claims[num]
-
-        # 「前記Aの方向において、…請求項Nに記載の装置。」のような場所格の
-        # 「において」は対象外（引用句の直後でないため）。
-        if not _CLAIM_LIMIT_RE.search(dep_body):
-            continue
-
-        # 親クレームから内部コンビネーション要素を抽出
-        combo_elements = extract_combination_elements(parent_body)
-        if len(combo_elements) < 2:
-            continue
-
-        # 従属クレームで「前記/上記」により参照されている名詞句を取得
-        referenced = extract_zenshou_nouns(dep_body)
-        if not referenced:
-            continue
-
-        # コンビネーション要素を「言及あり」「言及なし」に分類
-        mentioned: list[str] = []
-        not_mentioned: list[str] = []
-
-        for elem in combo_elements:
-            if any(noun_matches(elem, ref) for ref in referenced):
-                mentioned.append(elem)
-            else:
-                not_mentioned.append(elem)
-
-        # 一部のみが言及されている場合に警告候補
-        if not mentioned or not not_mentioned:
-            continue
-
-        # さらに「言及あり」要素が述語で限定されているかを確認
-        # （単なる経由参照ではなく、実質的に要素を限定している場合のみ警告）
-        if not has_selective_limitation(dep_body, mentioned):
-            continue
-
-        combo_str = '・'.join(f'「{e}」' for e in combo_elements)
-        mentioned_str = '・'.join(f'「{e}」' for e in mentioned)
-        not_mentioned_str = '・'.join(f'「{e}」' for e in not_mentioned)
-
-        issues.append({
-            'claim': num,
-            'level': 'warning',
-            'check': 'subcombination',
-            'msg': (
-                f'請求項{num}：請求項{parent_num}の内部構成要素{combo_str}のうち'
-                f'{mentioned_str}のみを限定し、'
-                f'{not_mentioned_str}への言及がありません。'
-                f'サブコンビネーションへの限定は明確性要件'
-                f'（特許法36条6項2号）に違反する可能性があります。'
-                f'残りの要素についても前記を用いて明示的に言及するか、'
-                f'限定の意図を明確にしてください。'
-            ),
-        })
 
     return issues
