@@ -461,6 +461,21 @@ def _ignored_notice(main_subj: str) -> str:
     )
 
 
+def _internal_components(body: str) -> list[str]:
+    """請求項の内部構成要素。「…システムに用いられる」までの前置きは除く。
+
+    前置きの「サーバからなるシステム」は相手側の列挙であり、本体の構成ではない。
+    """
+    m = _PURPOSE_ONLY_PAT.search(body)
+    if m:
+        body = body[m.end():]
+    elements = extract_combination_elements(body)
+    return elements + [
+        e for e in _extract_passive_agent_elements(_tokenize(body))
+        if e not in elements
+    ]
+
+
 def check_other_device_internals(
     claims: dict[int, str],
     kinds: dict[int, str],
@@ -481,11 +496,7 @@ def check_other_device_internals(
         if not main_subj or len(main_subj) < 2:
             continue
 
-        internal_components = extract_combination_elements(body)
-        passive_agents = _extract_passive_agent_elements(_tokenize(body))
-        internal_components = internal_components + [
-            e for e in passive_agents if e not in internal_components
-        ]
+        internal_components = _internal_components(body)
         hits = _find_other_device_internals(body, main_subj, internal_components)
 
         for other_device in hits:

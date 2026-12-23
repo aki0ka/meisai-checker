@@ -16,6 +16,7 @@ from meisai_checker.patent.subcombination import (
     noun_matches,
 )
 from meisai_checker.parser import (
+    KIND_INDEPENDENT,
     classify_claims,
     parse_dependencies,
 )
@@ -309,4 +310,14 @@ def test_indent_after_to_comma_keeps_element(w):
         check_other_device_internals, extract_combination_elements)
     body = _INDENT_CLAIM.format(w=w)
     assert "トレイ" in extract_combination_elements(body)
-    assert check_other_device_internals({1: body}, {1: "independent"}) == []
+    assert check_other_device_internals({1: body}, {1: KIND_INDEPENDENT}) == []
+
+
+def test_system_preamble_is_not_internal_component():
+    """「…システムに用いられる」前置きのサーバは相手側。内部構成とみなさない。"""
+    body = (
+        'スマートフォンおよびサーバからなるシステムに用いられる端末装置であって、'
+        '前記サーバは、データベースを有し、送信部を備える、端末装置。'
+    )
+    issues = check_other_device_internals({1: body}, {1: KIND_INDEPENDENT})
+    assert any('「サーバ」' in i['msg'] for i in issues)
