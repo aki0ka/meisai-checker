@@ -14,12 +14,12 @@ import re
 
 # 指示代名詞 + 助詞のパターン
 # 連体詞「この/その/あの」は別語であり対象外
-# 「これにより」は特許定型の効果記載なので除外
+# 「これにより」「これによって」は特許定型の効果記載なので除外
 _DEICTIC_PAT = re.compile(
+    r'(?!これによ(?:り|って))'
     r'(これら?|それら?|あれ|どれ|こちら|そちら|あちら|どちら)'
     r'[はをがにでのもよりとへ]'
 )
-_KORE_NI_YORI_PAT = re.compile(r'これにより')
 
 _PARA_ID_PAT = re.compile(r'【(\d{4,5})】')
 _HEADING_PAT = re.compile(r'^【[^】\d][^】]*】\s*$')
@@ -56,8 +56,7 @@ def check_deictic(sections):
             body = _PARA_NUM_PAT.sub('', stripped).strip()
             if len(body) < 4:
                 continue
-            body_filtered = _KORE_NI_YORI_PAT.sub('', body)
-            for match in _DEICTIC_PAT.finditer(body_filtered):
+            for match in _DEICTIC_PAT.finditer(body):
                 word = match.group(1)
                 snippet = body[max(0, match.start() - 10):match.end() + 20].strip()
                 key = (current_claim, word, snippet[:20])
@@ -87,8 +86,7 @@ def check_deictic(sections):
             body = _PARA_NUM_PAT.sub('', stripped).strip()
             if len(body) < 4:
                 continue
-            body_filtered = _KORE_NI_YORI_PAT.sub('', body)
-            for match in _DEICTIC_PAT.finditer(body_filtered):
+            for match in _DEICTIC_PAT.finditer(body):
                 word = match.group(1)
                 snippet = body[max(0, match.start() - 10):match.end() + 20].strip()
                 key = (word, snippet[:20])
