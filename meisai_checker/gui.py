@@ -19,6 +19,7 @@ except Exception:
 
 from .analyzer import analyze
 from .file_reader import read_file
+from .generate import GENERATORS
 from .preprocessor import normalize
 from . import config as _cfg
 
@@ -42,6 +43,19 @@ class Api:
             norm_doc = normalize(text)
             result = analyze(norm_doc.text, raw_text=text)
             return json.loads(json.dumps(result, default=list))
+        except Exception as e:
+            import traceback
+            return {'error': str(e), 'trace': traceback.format_exc()}
+
+    # --- 生成 ---
+    def generate(self, kind: str, text: str) -> dict:
+        """本文から定型の文章・集計を生成する（文書は書き換えない）"""
+        if not text or not text.strip():
+            return {'error': 'テキストが空です'}
+        if kind not in GENERATORS:
+            return {'error': f'不明な生成項目: {kind}'}
+        try:
+            return GENERATORS[kind](text)
         except Exception as e:
             import traceback
             return {'error': str(e), 'trace': traceback.format_exc()}
