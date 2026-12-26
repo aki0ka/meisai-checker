@@ -350,6 +350,11 @@ def _collect_fugo_suffix(tokens, start_idx):
     if j < n and tokens[j]['pos'] == '接尾辞' and tokens[j].get('pos2') == '助数詞':
         return [], j
 
+    # 「名」が続く場合は人数であり符号ではない（試験員１名、作業者２名等）。
+    # unidic-lite は「名」を助数詞と解析しないため表層で判定する
+    if j < n and tokens[j]['surf'] == '名':
+        return [], j
+
     # カタカナ単位語が続く場合は寸法・数量表現として符号ではない（幅７０ミリメートル等）
     _UNIT_KATAKANA = frozenset({
         'ミリメートル', 'センチメートル', 'メートル', 'キロメートル',
@@ -803,6 +808,10 @@ def _extract_elements_tokens(text):
 
         offset += len(line)
         idx += consumed
+    # 数字の直前がハイフンのもの（ＨＢ－３、ＤＢ－０３１等の型番）は符号ではない。
+    # 「１００１－Ａ」のような枝番は要素名側にハイフンが残らないので影響しない
+    drawing_pairs = [p for p in drawing_pairs
+                     if not p[0].endswith(('－', '-', '‐', '−'))]
     return drawing_pairs, variable_pairs
 
 

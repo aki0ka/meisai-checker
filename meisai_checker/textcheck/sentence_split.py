@@ -40,6 +40,27 @@ _CONDITIONAL_PAT = re.compile(
 _DEICTIC_TOKI_PAT = re.compile(r'[こそどあ]のとき', re.UNICODE)
 # OR接続詞で並列されている条件節はネストではないので除外
 _OR_CONNECTIVE_PAT = re.compile(r'又は|若しくは|または|もしくは', re.UNICODE)
+# 条件の帰結が「Ｘを実行し、」で閉じてから次の条件が来る形は並列であり入れ子ではない
+_CLOSED_CONSEQUENT_PAT = re.compile(r'を[^、。を]{1,15}し、')
+
+
+def _count_nested_conditions(sent):
+    """条件節マーカーのうち、並列関係にあるものを除いた重なり数を返す。
+
+    マーカー直後に読点がある場合（「場合に、利用者が項目を選択し、…した場合」）は、
+    「し、」が次の条件の中身でありうるので並列とみなさない。
+    """
+    matches = list(_CONDITIONAL_PAT.finditer(sent))
+    if not matches:
+        return 0
+    count = 1
+    for prev, cur in zip(matches, matches[1:]):
+        between = sent[prev.end():cur.start()]
+        if between.startswith('、') or not _CLOSED_CONSEQUENT_PAT.search(between):
+            count += 1
+    return count
+
+
 _SENTENCE_SPLIT_PAT = re.compile(r'[。．]')
 
 _PARA_ID_PAT = re.compile(r'【(\d{4,5})】')
@@ -132,8 +153,8 @@ def check_sentence_split(sections):
                 continue
             # 指示語連結（このとき・そのとき等）を除去してからカウント
             sent_stripped = _DEICTIC_TOKI_PAT.sub('', sent)
-            matches = _CONDITIONAL_PAT.findall(sent_stripped)
-            if len(matches) < 2:
+            n_conditions = _count_nested_conditions(sent_stripped)
+            if n_conditions < 2:
                 continue
             # OR接続詞（又は・または等）で並列した条件節はネストでない
             if _OR_CONNECTIVE_PAT.search(sent):
@@ -147,7 +168,7 @@ def check_sentence_split(sections):
                 "milestone": "TC9",
                 "level": "info",
                 "msg": (
-                    f"条件節が{len(matches)}つ重なっています"
+                    f"条件節が{n_conditions}つ重なっています"
                     f"—文を分割するか「かつ」「又は」で並列化することを検討（1-5）"
                 ),
                 "detail": snippet,
