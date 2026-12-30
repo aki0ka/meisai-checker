@@ -892,7 +892,7 @@ def _pre_modifier_warning(num, surf, noun, mod_text, head=None):
                     f"「{surf}{noun}」にかかるとも「{head}」にかかるとも読めます。"
                     f"「{surf}{noun}」にかかる場合は先行詞が一意に定まっているため"
                     f"絞り込みとして機能せず、削除を検討してください。"
-                    f"「{head}」にかかる場合は「{surf}{noun}のうち{mod_text}{head}」のように"
+                    f"「{head}」にかかる場合は「{surf}{noun}の、{mod_text}{head}」のように"
                     f"係り先が一つに定まる書き方にしてください。"),
         }
     return {

@@ -66,7 +66,37 @@ def _tokenize(text):
                 and result[k + 1]['start'] == t['end']
                 and result[k + 1]['pos'] in ('名詞', '接尾辞')):
             t['pos'], t['pos1'] = '名詞', '普通名詞'
-    return result
+    return _merge_adj_nominals(result)
+
+def _merge_adj_nominals(tokens):
+    """形容詞語幹＋名詞化接尾辞「さ／み」（長さ・明るさ等）を1つの名詞トークンにまとめる。
+
+    UniDicは「長さ」を 長（形容詞語幹）＋さ（接尾辞）に割る。語幹は名詞句の
+    構成要素とみなされないため、先行詞が「さ」「さ指数」と欠けて登録され、
+    「前記長さ」「前記明るさ指数」の先行詞が見つからないと誤報していた。
+    「良さそう」（様態）の「さ」は名詞化ではないので対象外。
+    """
+    merged = []
+    k = 0
+    n = len(tokens)
+    while k < n:
+        t = tokens[k]
+        if (t['pos'] == '形容詞' and t['cform'].startswith('語幹') and k + 1 < n
+                and tokens[k + 1]['pos'] == '接尾辞'
+                and tokens[k + 1]['surf'] in ('さ', 'み')
+                and tokens[k + 1]['start'] == t['end']
+                and not (k + 2 < n and tokens[k + 2]['surf'].startswith('そう'))):
+            surf = t['surf'] + tokens[k + 1]['surf']
+            merged.append({
+                'surf': surf, 'pos': '名詞', 'pos1': '普通名詞', 'pos2': '一般',
+                'base': surf, 'cform': '*',
+                'start': t['start'], 'end': tokens[k + 1]['end'],
+            })
+            k += 2
+            continue
+        merged.append(t)
+        k += 1
+    return merged
 
 def _is_noun_tok(t):
     """名詞・接頭辞・接尾辞(名詞的/形状詞的) → 名詞句の構成要素"""
@@ -831,6 +861,10 @@ def _is_alpha_fugo_tok(t):
     import re
     return bool(re.fullmatch(r'[Ａ-Ｚａ-ｚ]{1,2}', t['surf']))
 
+# サ変名詞に直接付いて「〜可能な」等の述語を作る形状詞
+_SAHEN_PREDICATE_KEIJO = {'可能', '不能', '容易', '困難', '必要', '不要'}
+
+
 def _noun_after_zenshou(tokens, zenshou_idx):
     """照応詞トークンの直後から名詞句を取得して (noun_str, end_char_pos) を返す。
 
@@ -975,18 +1009,8 @@ def _noun_after_zenshou(tokens, zenshou_idx):
     # 形容詞は複合名詞を形成しないため、な の有無にかかわらずスキップ
     elif t1['pos'] == '形容詞':
         k = j + 1
-        # 語幹（活用していない形）+ さ/み（名詞化接尾辞）→「暑さ」のように
-        # 形容詞由来の名詞を形成する（「赤い花」の連体形修飾とは別物）。
-        # この場合は t1 を修飾語として捨てず、後続名詞と結合した複合名詞を返す。
-        if (t1['cform'].startswith('語幹') and k < n
-                and tokens[k]['pos'] == '接尾辞'
-                and tokens[k]['surf'] in ('さ', 'み')):
-            base = t1['surf'] + tokens[k]['surf']
-            span_y = _noun_span(tokens, k + 1)
-            core = _span_to_str(span_y)
-            if core:
-                return base + core, tokens[j]['start'], span_y[-1]['end']
-            return base, tokens[j]['start'], tokens[k]['end']
+        # 「明るさ指数」等の名詞化（語幹＋さ/み）は _tokenize が1つの名詞にまとめるので
+        # ここには来ない。
         if k < n and _is_noun_tok(tokens[k]) and not _is_fugo_tok(tokens[k]):
             span_y = _noun_span(tokens, k)
             y = _span_to_str(span_y)
@@ -1029,6 +1053,19 @@ def _noun_after_zenshou(tokens, zenshou_idx):
     _stem_span = _noun_span(tokens, zenshou_idx + 1)
     if _stem_span:
         _k = zenshou_idx + 1 + len(_stem_span)
+        # 「前記搬送可能なトレイ数」型：サ変名詞＋可能等＋な＋名詞。「搬送」は先行詞では
+        # なく修飾の一部。「前記実施形態同様な構成」のようにXを指す語もあるため、
+        # サ変名詞を受けて一つの述語になる語に限る。
+        # 「不可能」「不十分」は 不（接頭辞）＋形状詞 に割れ、語幹側が「搬送不」で
+        # 止まる。否定の接頭辞が付く形状詞は述語にしかならないので語を限定しない。
+        if _k < n and tokens[_k]['pos'] == '形状詞':
+            _last = _stem_span[-1]
+            _negated = (_last['pos'] == '接頭辞' and _last['surf'] in ('不', '未', '非', '無')
+                        and len(_stem_span) >= 2)
+            _base = _stem_span[-2] if _negated else _last
+            if (_base['pos2'] == 'サ変可能'
+                    and (_negated or tokens[_k]['surf'] in _SAHEN_PREDICATE_KEIJO)):
+                _k += 1
         if (_k + 1 < n and tokens[_k]['pos'] == '助動詞' and tokens[_k]['surf'] == 'な'
                 and _is_noun_tok(tokens[_k + 1]) and not _is_fugo_tok(tokens[_k + 1])):
             _span_y = _noun_span(tokens, _k + 1)
