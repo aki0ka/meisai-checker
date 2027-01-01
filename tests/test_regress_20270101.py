@@ -28,6 +28,7 @@ def _dup(issues):
 
 @pytest.mark.parametrize('phrase', [
     '加工用に', '次回の加工用に', '次回以降の加工用に', '加工用の治具を用いて',
+    '加工向けの治具を用いて', '加工可能な治具を用いて', '加工不可能な治具を避けて',
 ])
 def test_purpose_is_not_counted_as_introduction(phrase):
     r = _claims(_C1.format(phrase), "前記判定部は、前記加工の後に判定する、請求項１に記載の装置。")
@@ -133,3 +134,28 @@ def test_iteration_notice_only_for_event_nouns():
                 if '矛盾する' in i['msg']]
     assert len(n('加工')) == len(n('加工工程')) == 1
     assert not n('生成手段') and not n('温度')
+
+
+@pytest.mark.parametrize('phrase', ['加工後の治具を用いて', '加工中の治具を用いて', '加工のための治具を用いて'])
+def test_actual_event_is_still_counted(phrase):
+    assert len(_dup(_claims(_C1.format(phrase), _C2))) == 1
+
+
+def _alias_info(issues):
+    return [(i['claim'], i['level']) for i in issues if '別の回を指すとみられます' in i['msg']]
+
+
+@pytest.mark.parametrize('phrase, alias', [
+    ('次回以降の加工用に', '後続加工'), ('次回の加工向けに', '後続加工'), ('前回の加工用の治具で', '先行加工'),
+])
+def test_iteration_purpose_suggests_alias_once(phrase, alias):
+    r = _claims(_C1.format(phrase), _C2, _C2.replace('判定部', '更新部'))
+    assert _alias_info(r) == [(1, 'info')]
+    assert alias in next(i['msg'] for i in r if '別の回を指すとみられます' in i['msg'])
+    assert not _dup(r)
+
+
+def test_iteration_purpose_is_silent_without_reference_or_event():
+    assert not _alias_info(_claims(_C1.format('次回以降の加工用に')))
+    assert not _alias_info(_claims(_C1.format('加工用に'), _C2))
+    assert not _alias_info(_claims(_C1.format('次回の治具用に'), _C2 .replace('前記加工', '前記治具')))

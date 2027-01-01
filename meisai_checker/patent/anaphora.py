@@ -13,6 +13,7 @@ from ..tokenizer import (
     _span_to_str,
     _collect_defined_nouns,
     _without_purpose,
+    _is_purpose_suffix,
     _collect_distributive_refs,
     _find_dearu_defs,
     _scan_first_seen_as_plural,
@@ -286,6 +287,52 @@ def _iteration_zenshou_notice(num, surf, noun, word):
                 f"{_iteration_relation_example(surf, noun, alias)}のように別名を付けてください。"
                 f"「{word}」が後ろの別の語にかかる場合は、その語の直前に移してください。"),
     }
+
+
+def _token_at(tokens, pos):
+    """文字位置 pos から始まるトークンの添字（なければ -1）。"""
+    return next((k for k, t in enumerate(tokens) if t['start'] == pos), -1)
+
+
+_ITERATION_NO = re.compile(rf'({_ITERATION_WORDS})の')
+
+
+def _iteration_purpose_notices(claims, dep_map, claim_tokens):
+    """「次回以降のN用に」型の告知。
+
+    「N用」だけなら用途だが、「次回以降の」が付くと「次回以降のN」という別の回に触れて
+    いる。同じ請求項又は引用関係にある請求項に「前記N」があるときだけ、別名を勧める。
+    """
+    issues, seen = [], set()
+    for num, body in claims.items():
+        tokens = claim_tokens[num]
+        for m in _ITERATION_NO.finditer(body):
+            k = _token_at(tokens, m.end())
+            span = _noun_span(tokens, k) if k >= 0 else None
+            noun = _span_to_str(span) if span else ''
+            if (not noun or not _is_purpose_suffix(tokens, k + len(span))
+                    or not _is_event_noun(noun)):
+                continue
+            phrase = f"{m.group(0)}{noun}"
+            if (num, phrase) in seen:
+                continue
+            ref = re.compile(rf'(?:前記|上記|当該){re.escape(noun)}'
+                             r'(?![一-龥々ァ-ヶーＡ-Ｚａ-ｚA-Za-z０-９0-9])')
+            family = {num} | get_all_ancestors(num, dep_map) | {
+                c for c in claims if num in get_all_ancestors(c, dep_map)}
+            if not any(ref.search(claims.get(c, '')) for c in family):
+                continue
+            seen.add((num, phrase))
+            suffix = tokens[k + len(span)]['surf']
+            alias = _iteration_alias_name(phrase, noun)
+            issues.append({
+                'claim': num, 'level': 'info', 'word': '', 'noun': noun,
+                'msg': (f"請求項{num}：「{phrase}{suffix}」の「{phrase}」は、「前記{noun}」とは"
+                        f"別の回を指すとみられます。区別を明確にするため、"
+                        f"{_iteration_relation_example('前記', noun, alias)}のように"
+                        f"別名を付けることを検討してください。"),
+            })
+    return issues
 
 
 def _uniqueness_warning(num, surf, noun, bare_claims, iteration=None):
@@ -1013,7 +1060,7 @@ def check_zenshou(claims, dep_map):
         _title_start = _get_title_noun_start(_toks)
         _check_toks = _toks[:_title_start] if _title_start is not None else _toks
         claim_defined_nouns[_n] = _collect_defined_nouns(_check_toks)
-    # 先行詞重複の判定用：「N用」（用途）の登場を導入箇所に数えない
+    # 先行詞重複の判定用：「N用」「N可能な」等（用途・性質）の登場を導入箇所に数えない
     claim_uniq_nouns = {n: _without_purpose(d) for n, d in claim_defined_nouns.items()}
     claim_dearu_defs = {
         n: _find_dearu_defs(toks) for n, toks in claim_tokens.items()
@@ -1362,7 +1409,7 @@ def check_zenshou(claims, dep_map):
                         same_claim_defined = _collect_defined_nouns(tokens[:i])
                         # 「前記N用の〜」は用途どうしの参照なので「N用」も数える
                         _uniq_nouns = claim_defined_nouns
-                        if not body.startswith('用', noun_start + len(noun)):
+                        if not _is_purpose_suffix(tokens, _token_at(tokens, noun_start + len(noun))):
                             _uniq_nouns = claim_uniq_nouns
                             same_claim_defined = _without_purpose(same_claim_defined)
                         same_claim_dup = (len(same_claim_defined.get(noun, [])) > 1
@@ -1615,7 +1662,7 @@ def check_zenshou(claims, dep_map):
                 same_claim_defined = _collect_defined_nouns(tokens[:i])
                 # 「前記N用の〜」は用途どうしの参照なので「N用」も数える
                 _uniq_nouns = claim_defined_nouns
-                if not body.startswith('用', noun_start + len(noun)):
+                if not _is_purpose_suffix(tokens, _token_at(tokens, noun_start + len(noun))):
                     _uniq_nouns = claim_uniq_nouns
                     same_claim_defined = _without_purpose(same_claim_defined)
                 same_claim_dup = (len(same_claim_defined.get(noun, [])) > 1
@@ -1699,6 +1746,7 @@ def check_zenshou(claims, dep_map):
                                     num, t['surf'], noun,
                                     body[tokens[_tl]['start']:tokens[i]['start']],
                                 body[tokens[_tl]['start']:tokens[_te + 1]['start']]))
+    issues.extend(_iteration_purpose_notices(claims, dep_map, claim_tokens))
     return issues
 
 

@@ -704,8 +704,8 @@ class Occurrence:
                   確立された登場なら True。「複数のN」「全てのN」等は分配を伴わない
                   単なる群導入であり、それぞれ／各々等の分配マーカーが
                   伴わない限り False のまま（例：「複数のNを取得する」）。
-    purpose: 「N用」の形の登場なら True（例：「加工用の治具」の「加工」）。用途を
-             表すだけで特定のNを導入していないため、先行詞重複の数え上げから外す。
+    purpose: 「N用」「N向け」「N可能な」の形の登場なら True（例：「加工用の治具」の
+             「加工」）。用途・性質を表すだけで特定のNを導入していないため、先行詞重複の数え上げから外す。
              先行詞の有無の判定には従来どおり使う。
     """
     position: int
@@ -724,13 +724,35 @@ _DISTRIBUTIVE_SUFFIX_WORDS = {'それぞれ', '各々', 'おのおの'}
 _ITER_DISTRIBUTIVE_SUFFIXES = {'ごと', '毎'}
 
 
+# 名詞に直接付いて用途を表す接尾辞。「加工用の」「加工向けの」の「加工」は特定の回を
+# 導入しないので、先行詞重複に数えない。同じ働きの語が見つかったらここに1語足す。
+# （「専用・兼用・向き・目的・対応」は「加工専用」で1つの名詞になるため不要。
+#   「後・中・ごと」は実際に行われた加工に触れるので入れない）
+_PURPOSE_SUFFIXES = {'用', '向け'}
+
+# サ変名詞に直接付いて「〜可能な」等の述語を作る形状詞
+_SAHEN_PREDICATE_KEIJO = {'可能', '不能', '容易', '困難', '必要', '不要'}
+
+
 def _is_purpose_suffix(tokens, i):
-    """tokens[i] が用途を表す接尾辞「用」（「加工用の」「加工用に」）か。"""
-    return i < len(tokens) and tokens[i]['surf'] == '用' and tokens[i]['pos'] == '接尾辞'
+    """tokens[i] が用途を表す接尾辞（「加工用の」「加工向けに」）か。"""
+    return (0 <= i < len(tokens) and tokens[i]['pos'] == '接尾辞'
+            and tokens[i]['surf'] in _PURPOSE_SUFFIXES)
+
+
+def _is_purpose_or_property(tokens, i):
+    """tokens[i] から用途の接尾辞、又は「可能」等の性質を表す語（「加工可能な材料」
+    「加工不可能な材料」）が始まるか。どちらも直前の名詞の特定の回を導入しない。"""
+    if _is_purpose_suffix(tokens, i):
+        return True
+    if 0 <= i < len(tokens) - 1 and tokens[i]['pos'] == '接頭辞' and tokens[i]['surf'] in ('不', '未'):
+        i += 1
+    return (0 <= i < len(tokens) and tokens[i]['pos'] == '形状詞'
+            and tokens[i]['surf'] in _SAHEN_PREDICATE_KEIJO)
 
 
 def _without_purpose(defined):
-    """_collect_defined_nouns の結果から「N用」の登場を除く（先行詞重複の判定用）。"""
+    """_collect_defined_nouns の結果から「N用」「N向け」「N可能な」の登場を除く（先行詞重複の判定用）。"""
     out = {}
     for noun, occs in defined.items():
         kept = [o for o in occs if not o.purpose]
@@ -811,7 +833,7 @@ def _collect_defined_nouns(tokens) -> dict[str, list['Occurrence']]:
                         and tokens[_j]['surf'] in _ITER_DISTRIBUTIVE_SUFFIXES
                         and tokens[_j + 1]['surf'] == 'に')
                 )
-                _purpose = _is_purpose_suffix(tokens, _j)
+                _purpose = _is_purpose_or_property(tokens, _j)
                 nouns.setdefault(s, []).append(
                     Occurrence(position=i, verb_origin=_verb_origin,
                                distributive=_distributive, purpose=_purpose))
@@ -881,9 +903,6 @@ def _is_alpha_fugo_tok(t):
     """全角英字1〜2文字のトークン → 符号サフィックス候補"""
     import re
     return bool(re.fullmatch(r'[Ａ-Ｚａ-ｚ]{1,2}', t['surf']))
-
-# サ変名詞に直接付いて「〜可能な」等の述語を作る形状詞
-_SAHEN_PREDICATE_KEIJO = {'可能', '不能', '容易', '困難', '必要', '不要'}
 
 
 def _noun_after_zenshou(tokens, zenshou_idx):
