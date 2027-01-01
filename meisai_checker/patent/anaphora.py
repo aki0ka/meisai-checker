@@ -230,17 +230,76 @@ def _each_prefixed(noun):
     return noun if noun.startswith('各') else f'各{noun}'
 
 
-def _uniqueness_warning(num, surf, noun, bare_claims):
+# 繰り返し行われる処理の「別の回」を表す語（「今回」「毎回」は別の回ではないので含めない）
+_ITERATION_WORDS = r'(?:次々回|前々回|次回|前回|翌回)(?:以降|以後|以前)?'
+_ITERATION_BEFORE_ZENSHOU = re.compile(rf'({_ITERATION_WORDS})の$')
+_ITERATION_RELATION = r'[後前]に(?:行われる|行う|実行される|実行する|実施される|実施する)'
+
+
+def _is_event_noun(noun):
+    """処理・動作を表す名詞（加工・発酵工程等）か。「回」を数えられるのは出来事だけで、
+    「次回以降の前記生成手段による…」のような物の名前は別の回と読めないため区別する。"""
+    toks = _tokenize(noun)
+    return bool(toks) and (toks[-1].get('pos2') == 'サ変可能'
+                           or toks[-1]['surf'] in ('工程', 'ステップ'))
+
+
+def _iteration_alias(noun, texts):
+    """重複の一方が「次回以降のN」「〜より後に行われるN」のように別の回を指すなら
+    (その語句, 別名の例) を返す。なければ None。"""
+    if not _is_event_noun(noun):
+        return None
+    pat = re.compile(rf'(?:{_ITERATION_WORDS}の|{_ITERATION_RELATION}){re.escape(noun)}'
+                     r'(?![一-龥々ァ-ヶーＡ-Ｚａ-ｚA-Za-z０-９0-9])')
+    for text in texts:
+        m = pat.search(text)
+        if m:
+            return m.group(0), _iteration_alias_name(m.group(0), noun)
+    return None
+
+
+def _iteration_alias_name(phrase, noun):
+    return ('先行' if phrase.startswith('前') else '後続') + noun
+
+
+def _iteration_relation_example(surf, noun, alias):
+    when = '前' if alias.startswith('先行') else '後'
+    return f"「{surf}{noun}より{when}に行われる{alias}」"
+
+
+def _iteration_alias_advice(surf, noun, iteration):
+    phrase, alias = iteration
+    return (f"「{phrase}」は「{surf}{noun}」とは別の回を指すとみられるため、"
+            f"「{surf}」を付けるのではなく、{_iteration_relation_example(surf, noun, alias)}"
+            f"のように別名を付けることを検討してください。")
+
+
+def _iteration_zenshou_notice(num, surf, noun, word):
+    """「次回の前記N」型：別の回を表す語と「前記」の併用の告知。"""
+    alias = _iteration_alias_name(word, noun)
+    return {
+        'claim': num, 'level': 'info',
+        'word': surf, 'noun': noun,
+        'msg': (f"請求項{num}：「{word}の{surf}{noun}」は、「{surf}{noun}」が導入済みの"
+                f"「{noun}」そのものを指すため、「{word}」と矛盾する可能性があります。"
+                f"別の回の「{noun}」を指す場合は、"
+                f"{_iteration_relation_example(surf, noun, alias)}のように別名を付けてください。"
+                f"「{word}」が後ろの別の語にかかる場合は、その語の直前に移してください。"),
+    }
+
+
+def _uniqueness_warning(num, surf, noun, bare_claims, iteration=None):
     return {
         'claim': num, 'level': 'warning',
         'word': surf, 'noun': noun,
         'msg': (f"請求項{num}：「{surf}{noun}」の先行詞が"
                 f"複数の請求項（{sorted(bare_claims)}）に存在します（先行詞重複）。"
-                f"{_each_prefixed(noun)}に固有の名称を付与することを検討してください。"),
+                + (_iteration_alias_advice(surf, noun, iteration) if iteration else
+                   f"{_each_prefixed(noun)}に固有の名称を付与することを検討してください。")),
     }
 
 
-def _uniqueness_warning_same_claim(num, surf, noun, count, extra_claims=None):
+def _uniqueness_warning_same_claim(num, surf, noun, count, extra_claims=None, iteration=None):
     """同一請求項内で同じ名詞句が複数回、照応詞なしで導入された場合の警告。
 
     例：「生地の弾力を推定する推定手段と、〜生地の弾力を測定する測定手段と、
@@ -255,19 +314,21 @@ def _uniqueness_warning_same_claim(num, surf, noun, count, extra_claims=None):
         'word': surf, 'noun': noun,
         'msg': (f"請求項{num}：「{surf}{noun}」の先行詞が同一請求項内に{count}箇所存在し、"
                 f"どちらを指すか特定できません（先行詞重複）。{extra}"
-                f"{_each_prefixed(noun)}に固有の名称を付与することを検討してください。"),
+                + (_iteration_alias_advice(surf, noun, iteration) if iteration else
+                   f"{_each_prefixed(noun)}に固有の名称を付与することを検討してください。")),
     }
 
 
-def _uniqueness_warning_ancestor_claim(num, surf, noun, anc, count):
+def _uniqueness_warning_ancestor_claim(num, surf, noun, anc, count, iteration=None):
     """引用先の請求項内で同じ名詞句が複数回、照応詞なしで導入されている場合の警告。"""
     return {
         'claim': num, 'level': 'warning',
         'word': surf, 'noun': noun,
         'msg': (f"請求項{num}：「{surf}{noun}」の先行詞が請求項{anc}内に{count}箇所存在し、"
                 f"どちらを指すか特定できません（先行詞重複）。"
-                f"請求項{anc}で2回目以降を「{surf}{noun}」に改めるか、"
-                f"それぞれに固有の名称を付与することを検討してください。"),
+                + (_iteration_alias_advice(surf, noun, iteration) if iteration else
+                   f"請求項{anc}で2回目以降を「{surf}{noun}」に改めるか、"
+                   f"それぞれに固有の名称を付与することを検討してください。")),
     }
 
 
@@ -1088,6 +1149,17 @@ def check_zenshou(claims, dep_map):
             if not noun:
                 continue
 
+            # 「次回の前記N」：「前記N」は導入済みの回そのものなので「次回」と食い違う。
+            # 「次回のN」の名前で導入済みなら、その名前の参照なので対象外。
+            _iw = _ITERATION_BEFORE_ZENSHOU.search(body[:t['start']])
+            if (_iw and _is_event_noun(noun)
+                    and (num, noun, 'iteration', _iw.group(1)) not in _uniqueness_seen):
+                _intro_name = f"{_iw.group(1)}の{noun}"
+                if (_intro_name not in body[:t['start']]
+                        and not any(_intro_name in claims.get(a, '') for a in ancestors)):
+                    _uniqueness_seen.add((num, noun, 'iteration', _iw.group(1)))
+                    issues.append(_iteration_zenshou_notice(num, t['surf'], noun, _iw.group(1)))
+
             # 弁別失敗：完全一致する定義名が無く、識別語（一の・他の・第Nの等）を省いた
             # 短縮形に当たる先行詞候補が複数ある（前記・上記のみ。当該は局所スコープ）。
             # 群として導入済みの名詞は既存の群先行警告があるため除く。
@@ -1325,15 +1397,17 @@ def check_zenshou(claims, dep_map):
                                     break
                         if (len(bare) > 1 or same_claim_dup or _anc_dup) and (num, noun) not in _uniqueness_seen:
                             _uniqueness_seen.add((num, noun))
+                            _iteration = _iteration_alias(
+                                noun, [claims[a] for a in sorted(ancestors) if a in claims] + [body[:t['start']]])
                             if _anc_dup:
                                 issues.append(_uniqueness_warning_ancestor_claim(
-                                    num, t['surf'], noun, *_anc_dup))
+                                    num, t['surf'], noun, *_anc_dup, iteration=_iteration))
                             elif same_claim_dup:
                                 issues.append(_uniqueness_warning_same_claim(
                                     num, t['surf'], noun, len(same_claim_defined[noun]),
-                                    bare if len(bare) > 1 else None))
+                                    bare if len(bare) > 1 else None, _iteration))
                             else:
-                                issues.append(_uniqueness_warning(num, t['surf'], noun, bare))
+                                issues.append(_uniqueness_warning(num, t['surf'], noun, bare, _iteration))
                         # 早いものがち：群（複数のN）が先行しているのに裸照応
                         if (first_seen_as_plural.get(noun) is True
                                 and (num, noun) not in _plural_intro_seen):
@@ -1582,15 +1656,17 @@ def check_zenshou(claims, dep_map):
                             break
                 if (len(bare) > 1 or same_claim_dup or _anc_dup) and (num, noun) not in _uniqueness_seen:
                     _uniqueness_seen.add((num, noun))
+                    _iteration = _iteration_alias(
+                        noun, [claims[a] for a in sorted(ancestors) if a in claims] + [body[:t['start']]])
                     if _anc_dup:
                         issues.append(_uniqueness_warning_ancestor_claim(
-                            num, t['surf'], noun, *_anc_dup))
+                            num, t['surf'], noun, *_anc_dup, iteration=_iteration))
                     elif same_claim_dup:
                         issues.append(_uniqueness_warning_same_claim(
                             num, t['surf'], noun, len(same_claim_defined[noun]),
-                            bare if len(bare) > 1 else None))
+                            bare if len(bare) > 1 else None, _iteration))
                     else:
-                        issues.append(_uniqueness_warning(num, t['surf'], noun, bare))
+                        issues.append(_uniqueness_warning(num, t['surf'], noun, bare, _iteration))
                 # 早いものがち：群（複数のN）が先行しているのに裸照応
                 if (first_seen_as_plural.get(noun) is True
                         and (num, noun) not in _plural_intro_seen):
