@@ -320,6 +320,21 @@ def classify_fugo(fugo):
     return None
 
 
+# 数字の直後に来れば数量と分かるが、unidic-lite が助数詞と区別しない語。
+# 誤検知が見つかったらここに足す。形態素1つ分の表層で完全一致させるので、
+# 「人感センサ」（「人感」で1トークン）等は巻き込まない。
+# 符号の直後にも来る語（層・重量、「装置７群」の群等）は入れない
+_COUNTER_NOT_IN_DICT = frozenset({
+    '人', '冊', '世帯', '種類', '種別', '文字', '画素', '次元', '列', '万',
+    '分', '月間', '年度', '世紀',
+})
+
+# 辞書では助数詞になり得るが、符号の直後にも現れる語
+# （「区画１５間」「軸受２１寄り」「機器２０等」「軸１回り」「端子ＴＡ１組立」
+# 「第２面」「車両８００方位」）
+_COUNTER_AFTER_FUGO = frozenset({'間', '寄り', '等', '回り', '組', '面', '方'})
+
+
 def _collect_fugo_suffix(tokens, start_idx):
     """トークンリストから符号サフィックスを収集するヘルパー。
     戻り値: (サフィックス部品リスト, 次のインデックス)
@@ -350,9 +365,21 @@ def _collect_fugo_suffix(tokens, start_idx):
     if j < n and tokens[j]['pos'] == '接尾辞' and tokens[j].get('pos2') == '助数詞':
         return [], j
 
-    # 「名」が続く場合は人数であり符号ではない（試験員１名、作業者２名等）。
-    # unidic-lite は「名」を助数詞と解析しないため表層で判定する
-    if j < n and tokens[j]['surf'] == '名':
+    # 辞書が助数詞と区別しない数量の語が続く場合（作業員３人、条件３種類等）
+    if j < n and tokens[j]['surf'] in _COUNTER_NOT_IN_DICT:
+        return [], j
+
+    # 「４１重量％」「３０質量％」。「装置１０重量」は符号なので％まで見る
+    if (j + 1 < n and tokens[j]['surf'] in ('重量', '質量')
+            and tokens[j + 1]['surf'] in ('％', '%')):
+        return [], j
+
+    # 漢字の助数詞（名・台・回・秒・ヶ月等）が続く場合は数量であり符号ではない。
+    # 漢字全般を対象にすると「１０及び」「１０内」「１０上」等の符号を落とすため、
+    # 品詞で絞り、符号にも付く語は _COUNTER_AFTER_FUGO で除く
+    if (j < n and tokens[j].get('pos2') == '助数詞可能'
+            and '一' <= tokens[j]['surf'][-1] <= '龥'
+            and tokens[j]['surf'] not in _COUNTER_AFTER_FUGO):
         return [], j
 
     # カタカナ単位語が続く場合は寸法・数量表現として符号ではない（幅７０ミリメートル等）
