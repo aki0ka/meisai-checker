@@ -12,6 +12,7 @@ from ..tokenizer import (
     _noun_span,
     _span_to_str,
     _collect_defined_nouns,
+    _without_purpose,
     _collect_distributive_refs,
     _find_dearu_defs,
     _scan_first_seen_as_plural,
@@ -866,7 +867,7 @@ def _post_distrib_cardinality_issue(num, surf, noun, scope_tokens):
 
 
 def _following_no_head(tokens, zenshou_idx, noun_end):
-    """前記Xの直後が「の＋名詞」なら、その名詞（先頭トークン表層）を返す。なければ None。"""
+    """前記Xの直後が「の＋名詞」なら、その名詞（複合名詞全体）を返す。なければ None。"""
     if noun_end is None:
         return None
     nxt = [tk for tk in tokens[zenshou_idx + 1:] if tk['start'] >= noun_end]
@@ -875,7 +876,8 @@ def _following_no_head(tokens, zenshou_idx, noun_end):
             and nxt[1]['surf'] not in _ZENSHOU_WORDS:
         # 「前記Xの前記Y」は後方の照応詞に修飾はかからない（かかれば再絞り込み）ので
         # 二通りの読みにならず、従来の余剰修飾の文言にする
-        return nxt[1]['surf']
+        # 「中心位置」が「中心」に切れないよう、複合名詞全体を返す
+        return _span_to_str(_noun_span(tokens, tokens.index(nxt[1]))) or nxt[1]['surf']
     return None
 
 
@@ -950,6 +952,8 @@ def check_zenshou(claims, dep_map):
         _title_start = _get_title_noun_start(_toks)
         _check_toks = _toks[:_title_start] if _title_start is not None else _toks
         claim_defined_nouns[_n] = _collect_defined_nouns(_check_toks)
+    # 先行詞重複の判定用：「N用」（用途）の登場を導入箇所に数えない
+    claim_uniq_nouns = {n: _without_purpose(d) for n, d in claim_defined_nouns.items()}
     claim_dearu_defs = {
         n: _find_dearu_defs(toks) for n, toks in claim_tokens.items()
     }
@@ -1284,6 +1288,11 @@ def check_zenshou(claims, dep_map):
                         # それぞれ独立に「生地の弾力」を裸名詞で導入した場合、
                         # 後続の「前記弾力」がどちらを指すか特定できない）
                         same_claim_defined = _collect_defined_nouns(tokens[:i])
+                        # 「前記N用の〜」は用途どうしの参照なので「N用」も数える
+                        _uniq_nouns = claim_defined_nouns
+                        if not body.startswith('用', noun_start + len(noun)):
+                            _uniq_nouns = claim_uniq_nouns
+                            same_claim_defined = _without_purpose(same_claim_defined)
                         same_claim_dup = (len(same_claim_defined.get(noun, [])) > 1
                                            and not _preceding_clause_disambiguates(tokens, i)
                                            and not _followed_by_distributive_marker(
@@ -1296,12 +1305,12 @@ def check_zenshou(claims, dep_map):
                             for parent in direct_parents:
                                 p_ancs = get_all_ancestors(parent, dep_map, _cache) | {parent}
                                 p_items = {a: claim_body_items[a] for a in p_ancs if a in claim_body_items}
-                                p_bare = _bare_claims_tokenized(noun, p_items, claim_defined_nouns)
+                                p_bare = _bare_claims_tokenized(noun, p_items, _uniq_nouns)
                                 if len(p_bare) > 1:
                                     bare |= p_bare
                         else:
                             anc_body_toks = {a: claim_body_items[a] for a in ancestors if a in claim_body_items}
-                            bare = _bare_claims_tokenized(noun, anc_body_toks, claim_defined_nouns)
+                            bare = _bare_claims_tokenized(noun, anc_body_toks, _uniq_nouns)
                             if noun in same_claim_defined:
                                 bare.add(num)
                         # 祖先請求項の中で同じ名詞句が照応詞なしで複数回導入されている場合
@@ -1310,7 +1319,7 @@ def check_zenshou(claims, dep_map):
                         _anc_dup = None
                         if not same_claim_dup and len(bare) <= 1:
                             for _a in sorted(bare - {num}):
-                                _cnt = len(claim_defined_nouns.get(_a, {}).get(noun, []))
+                                _cnt = len(_uniq_nouns.get(_a, {}).get(noun, []))
                                 if _cnt > 1:
                                     _anc_dup = (_a, _cnt)
                                     break
@@ -1530,6 +1539,11 @@ def check_zenshou(claims, dep_map):
                 # 同一請求項内でnounが照応詞なしで複数回導入されていないか
                 # （唯一性崩壊の請求項内版。上のブロックと同じロジック）
                 same_claim_defined = _collect_defined_nouns(tokens[:i])
+                # 「前記N用の〜」は用途どうしの参照なので「N用」も数える
+                _uniq_nouns = claim_defined_nouns
+                if not body.startswith('用', noun_start + len(noun)):
+                    _uniq_nouns = claim_uniq_nouns
+                    same_claim_defined = _without_purpose(same_claim_defined)
                 same_claim_dup = (len(same_claim_defined.get(noun, [])) > 1
                                    and not _preceding_clause_disambiguates(tokens, i)
                                    and not _followed_by_distributive_marker(
@@ -1542,12 +1556,12 @@ def check_zenshou(claims, dep_map):
                     for parent in direct_parents:
                         p_ancs = get_all_ancestors(parent, dep_map, _cache) | {parent}
                         p_items = {a: claim_body_items[a] for a in p_ancs if a in claim_body_items}
-                        p_bare = _bare_claims_tokenized(noun, p_items, claim_defined_nouns)
+                        p_bare = _bare_claims_tokenized(noun, p_items, _uniq_nouns)
                         if len(p_bare) > 1:
                             bare |= p_bare
                 else:
                     anc_body_toks = {a: claim_body_items[a] for a in ancestors if a in claim_body_items}
-                    bare = _bare_claims_tokenized(noun, anc_body_toks, claim_defined_nouns)
+                    bare = _bare_claims_tokenized(noun, anc_body_toks, _uniq_nouns)
                     if noun in same_claim_defined:
                         bare.add(num)
                 # 引用先の1つの請求項内で同じ名詞句が照応詞なしで複数回導入されている場合
@@ -1562,7 +1576,7 @@ def check_zenshou(claims, dep_map):
                     else:
                         _dup_scope = set(ancestors)
                     for _a in sorted(_dup_scope):
-                        _cnt = len(claim_defined_nouns.get(_a, {}).get(noun, []))
+                        _cnt = len(_uniq_nouns.get(_a, {}).get(noun, []))
                         if _cnt > 1:
                             _anc_dup = (_a, _cnt)
                             break

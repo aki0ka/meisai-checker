@@ -704,12 +704,16 @@ class Occurrence:
                   確立された登場なら True。「複数のN」「全てのN」等は分配を伴わない
                   単なる群導入であり、それぞれ／各々等の分配マーカーが
                   伴わない限り False のまま（例：「複数のNを取得する」）。
+    purpose: 「N用」の形の登場なら True（例：「加工用の治具」の「加工」）。用途を
+             表すだけで特定のNを導入していないため、先行詞重複の数え上げから外す。
+             先行詞の有無の判定には従来どおり使う。
     """
     position: int
     modifier: str | None = None
     is_new_dr: bool | None = None
     verb_origin: bool = False
     distributive: bool = False
+    purpose: bool = False
 
 
 # 「Nのそれぞれ」「Nの各々」等、Nに後続して分配を明示するマーカー
@@ -718,6 +722,21 @@ _DISTRIBUTIVE_SUFFIX_WORDS = {'それぞれ', '各々', 'おのおの'}
 # 「Nごとに」「N毎に」等、Nに直接後続して分配を明示する接尾辞
 # （「の」を挟まず名詞に直結する点が _DISTRIBUTIVE_SUFFIX_WORDS と異なる）
 _ITER_DISTRIBUTIVE_SUFFIXES = {'ごと', '毎'}
+
+
+def _is_purpose_suffix(tokens, i):
+    """tokens[i] が用途を表す接尾辞「用」（「加工用の」「加工用に」）か。"""
+    return i < len(tokens) and tokens[i]['surf'] == '用' and tokens[i]['pos'] == '接尾辞'
+
+
+def _without_purpose(defined):
+    """_collect_defined_nouns の結果から「N用」の登場を除く（先行詞重複の判定用）。"""
+    out = {}
+    for noun, occs in defined.items():
+        kept = [o for o in occs if not o.purpose]
+        if kept:
+            out[noun] = kept
+    return out
 
 
 def _collect_defined_nouns(tokens) -> dict[str, list['Occurrence']]:
@@ -792,15 +811,17 @@ def _collect_defined_nouns(tokens) -> dict[str, list['Occurrence']]:
                         and tokens[_j]['surf'] in _ITER_DISTRIBUTIVE_SUFFIXES
                         and tokens[_j + 1]['surf'] == 'に')
                 )
+                _purpose = _is_purpose_suffix(tokens, _j)
                 nouns.setdefault(s, []).append(
                     Occurrence(position=i, verb_origin=_verb_origin,
-                               distributive=_distributive))
+                               distributive=_distributive, purpose=_purpose))
                 # パターンC: 末尾トークンが数詞（符号番号）の場合
                 # 「収容部２０」→「収容部」もベース名詞として登録
                 if (len(span) >= 2 and span[-1]['pos1'] == '数詞'):
                     base = _span_to_str(span[:-1])
                     if len(base) >= 2 and base not in _SKIP_EXTRA:
-                        nouns.setdefault(base, []).append(Occurrence(position=i))
+                        nouns.setdefault(base, []).append(
+                            Occurrence(position=i, purpose=_purpose))
             i += len(span) if span else 1
         else:
             i += 1
