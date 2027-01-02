@@ -513,7 +513,7 @@ def _pre_modifier_clause_start(tokens, zenshou_idx, noun_end=None):
     読めても、間に前記Bが挟まるため部分的には余剰修飾の形になり、かつ
     B・Cのどちらにかかるか二通りに読めて曖昧だから。info なので書き手に
     考えさせる。通知文言は _following_no_head で分岐する。noun_end は
-    後方互換のため残しているが判定には使わない。
+    読点を挟む場合に、前記Xの直後の語を見るためだけに使う。
 
     並列の非先頭要素（「演算された前記A及び前記B」の前記B）は直前が接続語で
     連体形ではないため対象外になる。修飾が並列全体にかかるか先頭要素だけに
@@ -522,8 +522,24 @@ def _pre_modifier_clause_start(tokens, zenshou_idx, noun_end=None):
     i = zenshou_idx
     if i == 0:
         return None
+    # 「許容範囲である、前記Xを」：読点を1つ飛ばして判定する。読点の直前は
+    # 連体形が終止形とタグ付けされる（「である、」「する、」「高い、」）ため、
+    # このときだけ終止形も認める。
+    # ただし公報では「種類に対応する、前記記憶部に設定された閾値」のように、
+    # 後ろの名詞へかけるために読点を打つ書き方が大半。前記Xが格の項
+    # （を・が・は・も）か列挙の要素（と、）として立つ場合に限る（2027-01-02）。
+    forms = ('連体形',)
+    if tokens[i - 1]['surf'] in ('、', '，'):
+        after = [t['surf'] for t in tokens[i + 1:]
+                 if noun_end is not None and t['start'] >= noun_end][:2]
+        if not after or not (after[0] in ('を', 'が', 'は', 'も') or after == ['と', '、']):
+            return None
+        i -= 1
+        if i == 0:
+            return None
+        forms = ('連体形', '終止形')
     prev = tokens[i - 1]
-    if not prev['cform'].startswith('連体形'):
+    if not prev['cform'].startswith(forms):
         return None
     if prev['pos'] not in ('動詞', '助動詞', '形容詞'):
         return None
@@ -994,6 +1010,18 @@ def _pre_modifier_warning(num, surf, noun, mod_text, head=None):
     # 読めなくなるため、照応詞に近い側を残して先頭を省略する。
     if len(mod_text) > 30:
         mod_text = '…' + mod_text[-30:]
+    if mod_text.endswith(('、', '，')):
+        # 読点があると後ろの語にもかかりうるので、余剰とは断定しない
+        return {
+            'claim': num, 'level': 'info',
+            'word': surf, 'noun': noun,
+            'msg': (f"請求項{num}：「{mod_text}{surf}{noun}」の修飾「{mod_text[:-1]}」は、"
+                    f"読点があるため、「{surf}{noun}」にかかるとも、"
+                    f"それより後ろの語にかかるとも読めます。"
+                    f"「{surf}{noun}」にかかる場合は先行詞が一意に定まっているため"
+                    f"絞り込みとして機能せず、削除を検討してください。"
+                    f"後ろの語にかかる場合は、その語の直前に移すことを検討してください。"),
+        }
     if head:
         return {
             'claim': num, 'level': 'info',
